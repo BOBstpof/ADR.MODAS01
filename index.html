@@ -730,7 +730,15 @@
           <div id="checkout-items-summary" class="space-y-2.5 border-b border-neutral-800 pb-3"></div>
           <div class="space-y-1.5 text-xs">
             <div class="flex items-center justify-between text-neutral-400">
-              <span>Subtotal</span>
+              <span>Valor dos produtos</span>
+              <span id="checkout-original-subtotal-label" class="font-semibold text-neutral-200">R$ 0,00</span>
+            </div>
+            <div class="flex items-center justify-between text-volt">
+              <span>Desconto PIX</span>
+              <span id="checkout-discount-label" class="font-bold">- R$ 0,00</span>
+            </div>
+            <div class="flex items-center justify-between text-neutral-400">
+              <span>Subtotal com desconto</span>
               <span id="checkout-subtotal-label" class="font-semibold text-white">R$ 0,00</span>
             </div>
             <div class="flex items-center justify-between text-neutral-400">
@@ -1767,6 +1775,24 @@
       const num = Number(price) || 0;
       const pct = Math.min(95, Math.max(0, Number(discountPercent) || 0));
       return Math.round(num * (1 - pct / 100) * 100) / 100;
+    }
+
+    function getCartOriginalSubtotal() {
+      return cart.reduce((acc, item) => {
+        const qty = Number(item.qty) || 1;
+        const unitPrice = Number(item.unitPrice) || 0;
+        const pct = Math.min(95, Math.max(0, Number(item.pixDiscountPercent) || 0));
+        const originalUnit = Number(item.originalUnitPrice) > 0
+          ? Number(item.originalUnitPrice)
+          : (pct > 0 && pct < 100 ? unitPrice / (1 - pct / 100) : unitPrice);
+        return acc + (originalUnit * qty);
+      }, 0);
+    }
+
+    function getCartDiscountAmount() {
+      const orig = getCartOriginalSubtotal();
+      const discounted = getCartSubtotal();
+      return Math.max(0, Math.round((orig - discounted) * 100) / 100);
     }
 
     let toastTimer = null;
@@ -2810,12 +2836,14 @@
 
     function addToCart(prod, color, size) {
       const pixPct = getProductPixDiscountPercent(prod);
-      const unitPrice = getPixPrice(prod.price, pixPct);
+      const originalUnitPrice = Number(prod.price) || 0;
+      const unitPrice = getPixPrice(originalUnitPrice, pixPct);
       const existingIdx = cart.findIndex(
         item => item.id === prod.id && item.color === color && item.size === size
       );
       if (existingIdx >= 0) {
         cart[existingIdx].qty = (Number(cart[existingIdx].qty) || 1) + 1;
+        cart[existingIdx].originalUnitPrice = originalUnitPrice;
         cart[existingIdx].unitPrice = unitPrice;
         cart[existingIdx].pixDiscountPercent = pixPct;
       } else {
@@ -2826,6 +2854,7 @@
           color,
           size,
           qty: 1,
+          originalUnitPrice,
           unitPrice,
           pixDiscountPercent: pixPct
         });
@@ -3426,26 +3455,44 @@
 
     function renderCheckoutSummary() {
       const itemsBox = document.getElementById('checkout-items-summary');
+      const origSubLabel = document.getElementById('checkout-original-subtotal-label');
+      const discountLabel = document.getElementById('checkout-discount-label');
       const subLabel = document.getElementById('checkout-subtotal-label');
       const shipLabel = document.getElementById('checkout-shipping-label');
       const totalLabel = document.getElementById('checkout-total-label');
 
+      const originalSubtotal = getCartOriginalSubtotal();
+      const discountAmount = getCartDiscountAmount();
       const subtotal = getCartSubtotal();
       const shippingFee = typeof currentShippingCalc.fee === 'number' ? currentShippingCalc.fee : 0;
       const total = subtotal + shippingFee;
 
       if (itemsBox) {
-        itemsBox.innerHTML = cart.map(item => `
-          <div class="flex items-center justify-between gap-2 text-xs">
-            <div class="min-w-0">
-              <p class="font-semibold text-white truncate">${escapeHtml(item.name)}</p>
-              <p class="text-[11px] text-neutral-400">${escapeHtml(item.color)} • ${escapeHtml(item.size)} • ${item.qty}x${(Number(item.pixDiscountPercent) || 0) > 0 ? ` (${Number(item.pixDiscountPercent)}% OFF PIX)` : ''}</p>
+        itemsBox.innerHTML = cart.map(item => {
+          const qty = Number(item.qty) || 1;
+          const pct = Math.min(95, Math.max(0, Number(item.pixDiscountPercent) || 0));
+          const discountedUnit = Number(item.unitPrice) || 0;
+          const origUnit = Number(item.originalUnitPrice) > 0
+            ? Number(item.originalUnitPrice)
+            : (pct > 0 && pct < 100 ? discountedUnit / (1 - pct / 100) : discountedUnit);
+          const origLineTotal = origUnit * qty;
+          const finalLineTotal = discountedUnit * qty;
+
+          return `
+            <div class="flex items-start justify-between gap-2 text-xs">
+              <div class="min-w-0">
+                <p class="font-semibold text-white truncate">${escapeHtml(item.name)}</p>
+                <p class="text-[11px] text-neutral-400">${escapeHtml(item.color)} • ${escapeHtml(item.size)} • ${qty}x${pct > 0 ? ` (${pct}% OFF PIX)` : ''}</p>
+                ${pct > 0 ? `<p class="text-[10px] text-neutral-400">De ${formatBRL(origLineTotal)} por <span class="text-volt font-semibold">${formatBRL(finalLineTotal)}</span></p>` : ''}
+              </div>
+              <span class="font-bold text-neutral-200 shrink-0">${formatBRL(finalLineTotal)}</span>
             </div>
-            <span class="font-bold text-neutral-200 shrink-0">${formatBRL((Number(item.unitPrice) || 0) * (Number(item.qty) || 1))}</span>
-          </div>
-        `).join('');
+          `;
+        }).join('');
       }
 
+      if (origSubLabel) origSubLabel.textContent = formatBRL(originalSubtotal);
+      if (discountLabel) discountLabel.textContent = discountAmount > 0 ? `- ${formatBRL(discountAmount)}` : formatBRL(0);
       if (subLabel) subLabel.textContent = formatBRL(subtotal);
       if (shipLabel) shipLabel.textContent = currentShippingCalc.label || formatBRL(0);
       if (totalLabel) {
