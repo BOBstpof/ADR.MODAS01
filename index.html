@@ -437,7 +437,7 @@
                 <span id="modal-prod-pix-price" class="text-lg font-extrabold text-white" style="color: #FFFFFF;"></span>
                 <span id="modal-prod-card-price" class="text-xs text-neutral-300 line-through"></span>
               </div>
-              <p class="text-[11px] text-neutral-400 mt-0.5">10% de desconto pagando no PIX</p>
+              <p id="modal-prod-pix-hint" class="text-[11px] text-neutral-400 mt-0.5">10% de desconto pagando no PIX</p>
             </div>
 
             <div class="pt-2">
@@ -624,39 +624,66 @@
               class="w-full px-3 py-2 rounded-xl bg-surface border border-neutral-700 focus:border-volt focus:outline-none text-xs sm:text-sm text-white"
             />
           </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-surface border border-neutral-700 cursor-pointer select-none">
+              <input
+                id="quick-edit-pix-discount-enabled"
+                type="checkbox"
+                onchange="toggleQuickEditPixDiscountInput(this.checked)"
+                class="w-4 h-4 accent-[#39FF14] cursor-pointer shrink-0"
+              />
+              <span class="text-xs font-bold text-white leading-tight">
+                Desconto no PIX nesta peca
+              </span>
+            </label>
+
+            <div>
+              <label class="block text-[11px] font-semibold text-neutral-300 mb-1">Porcentagem PIX (%)</label>
+              <input
+                id="quick-edit-pix-discount-pct"
+                type="number"
+                step="0.5"
+                min="0"
+                max="95"
+                placeholder="Ex: 10"
+                class="w-full px-3 py-2 rounded-xl bg-surface border border-neutral-700 focus:border-volt focus:outline-none text-xs sm:text-sm text-white"
+              />
+            </div>
+          </div>
         </div>
 
-        <div class="flex gap-2.5 pt-1">
-          <button
-            type="submit"
-            class="btn-add-no-zoom flex-1 py-2.5 px-4 rounded-xl bg-volt text-base text-xs font-extrabold uppercase tracking-wider hover:brightness-105 cursor-pointer"
-          >
-            Salvar Alteracoes
-          </button>
+        <div class="flex items-center justify-end gap-2 pt-1">
           <button
             type="button"
             onclick="closeQuickEditProductModal()"
-            class="btn-add-no-zoom py-2.5 px-4 rounded-xl bg-surfaceAlt hover:bg-neutral-700 border border-neutral-700 text-xs font-bold text-white cursor-pointer"
+            class="px-4 py-2.5 rounded-xl bg-surfaceAlt hover:bg-neutral-700 text-xs font-bold text-neutral-300 cursor-pointer"
           >
             Cancelar
+          </button>
+          <button
+            type="submit"
+            class="btn-add-no-zoom px-5 py-2.5 rounded-xl bg-volt text-base text-xs font-extrabold uppercase tracking-wider hover:brightness-105 cursor-pointer"
+          >
+            Salvar Alteracoes
           </button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Modal da sacola -->
-  <div id="cart-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-end">
-    <div class="w-full max-w-md h-full bg-surface border-l border-neutral-800 flex flex-col justify-between">
+  <!-- Modal da Sacola de Compras -->
+  <div id="cart-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex justify-end">
+    <div class="w-full max-w-md bg-surface border-l border-neutral-800 h-full flex flex-col justify-between shadow-2xl">
       <div class="p-4 sm:p-5 border-b border-neutral-800 flex items-center justify-between">
         <div class="flex items-center gap-2.5">
-          <h3 class="font-display font-bold text-base text-white">Sua Sacola</h3>
-          <span id="cart-modal-count-label" class="text-xs text-neutral-400">0 pecas</span>
+          <h3 class="font-display font-bold text-base sm:text-lg text-white">Sua Sacola</h3>
+          <span id="cart-modal-count-label" class="text-xs font-semibold text-volt">0 pecas</span>
         </div>
         <button
           type="button"
           onclick="closeCartModal()"
-          class="btn-add-no-zoom w-8 h-8 rounded-lg bg-surfaceAlt hover:bg-neutral-700 text-neutral-300 flex items-center justify-center cursor-pointer"
+          class="btn-add-no-zoom w-8 h-8 rounded-full bg-surfaceAlt hover:bg-neutral-700 text-neutral-300 flex items-center justify-center cursor-pointer"
         >
           ✕
         </button>
@@ -664,58 +691,55 @@
 
       <div id="cart-items-container" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3"></div>
 
-      <div id="cart-footer" class="p-4 sm:p-5 border-t border-neutral-800 bg-base/60 space-y-3">
-        <div class="flex items-center justify-between text-xs text-neutral-400">
-          <span>Subtotal (PIX 10% OFF)</span>
-          <span id="cart-subtotal-value" class="text-sm font-extrabold text-volt">R$ 0,00</span>
+      <div class="p-4 sm:p-5 border-t border-neutral-800 bg-base space-y-3">
+        <div class="flex items-center justify-between text-xs sm:text-sm">
+          <span class="text-neutral-400">Subtotal (com desconto PIX)</span>
+          <span id="cart-subtotal-value" class="font-extrabold text-white text-sm sm:text-base">R$ 0,00</span>
         </div>
         <button
           type="button"
           onclick="openCheckoutFromCart()"
           class="btn-add-no-zoom w-full py-3 px-4 rounded-xl bg-volt text-base text-xs font-extrabold uppercase tracking-wider hover:brightness-105 cursor-pointer"
         >
-          Continuar para Finalizacao
+          Continuar para Pagamento PIX
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Modal de checkout, ViaCEP e pagamento PIX -->
+  <!-- Modal de Checkout e Pagamento PIX -->
   <div id="checkout-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
-    <div class="w-full max-w-4xl rounded-2xl bg-surface border border-neutral-800 shadow-2xl overflow-hidden my-auto">
+    <div class="w-full max-w-4xl rounded-2xl bg-surface border border-neutral-800 shadow-2xl overflow-hidden my-auto max-h-[92vh] overflow-y-auto">
       <div class="px-5 py-4 border-b border-neutral-800 flex items-center justify-between">
         <div>
-          <h2 class="font-display font-bold text-lg text-white">Finalizar Pedido</h2>
-          <p class="text-xs text-neutral-400">Entrega em Petrolina-PE e Juazeiro-BA ou Retirada na Loja</p>
+          <h3 class="font-display font-bold text-base sm:text-lg text-white">Finalizar Pedido — ADR.MODAS</h3>
+          <p class="text-xs text-neutral-400">Desconto PIX aplicado por peca • Envio rapido via WhatsApp</p>
         </div>
         <button
           type="button"
           onclick="closeCheckoutModal()"
-          class="btn-add-no-zoom w-9 h-9 rounded-xl bg-surfaceAlt hover:bg-neutral-700 text-neutral-300 flex items-center justify-center cursor-pointer"
+          class="btn-add-no-zoom w-8 h-8 rounded-full bg-surfaceAlt hover:bg-neutral-700 text-neutral-300 flex items-center justify-center cursor-pointer"
         >
           ✕
         </button>
       </div>
 
-      <div class="p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 max-h-[82vh] overflow-y-auto">
-        <div class="lg:col-span-5 space-y-4">
-          <div class="p-4 rounded-xl bg-base border border-neutral-800 space-y-3">
-            <h3 class="font-display font-bold text-xs uppercase tracking-wider text-neutral-300">Resumo da Sacola</h3>
-            <div id="checkout-items-summary" class="space-y-2.5 max-h-48 overflow-y-auto pr-1"></div>
-
-            <div class="border-t border-neutral-800 pt-3 space-y-1.5 text-xs">
-              <div class="flex justify-between text-neutral-400">
-                <span>Subtotal (PIX 10% OFF)</span>
-                <span id="checkout-subtotal-label" class="font-semibold text-white">R$ 0,00</span>
-              </div>
-              <div class="flex justify-between text-neutral-400">
-                <span>Frete</span>
-                <span id="checkout-shipping-label" class="font-semibold text-white">R$ 0,00</span>
-              </div>
-              <div class="flex justify-between items-baseline pt-2 border-t border-neutral-800">
-                <span class="font-bold text-white">Total a pagar</span>
-                <span id="checkout-total-label" class="text-base font-extrabold text-volt">R$ 0,00</span>
-              </div>
+      <div class="p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 space-y-3 p-4 rounded-xl bg-base border border-neutral-800 h-fit">
+          <h4 class="font-display font-bold text-xs uppercase tracking-wider text-neutral-300">Resumo do Pedido</h4>
+          <div id="checkout-items-summary" class="space-y-2.5 border-b border-neutral-800 pb-3"></div>
+          <div class="space-y-1.5 text-xs">
+            <div class="flex items-center justify-between text-neutral-400">
+              <span>Subtotal</span>
+              <span id="checkout-subtotal-label" class="font-semibold text-white">R$ 0,00</span>
+            </div>
+            <div class="flex items-center justify-between text-neutral-400">
+              <span>Frete</span>
+              <span id="checkout-shipping-label" class="font-semibold text-volt">Aguardando CEP</span>
+            </div>
+            <div class="flex items-center justify-between text-sm font-extrabold text-white pt-2 border-t border-neutral-800">
+              <span>Total</span>
+              <span id="checkout-total-label" class="text-volt">R$ 0,00</span>
             </div>
           </div>
         </div>
@@ -1611,6 +1635,8 @@
         name: 'Camiseta Heavy Boxy Noir',
         category: 'camisetas',
         price: 129.90,
+        pixDiscountEnabled: true,
+        pixDiscountPercent: 10,
         colors: ['Preto', 'Off-White'],
         sizes: ['P', 'M', 'G', 'GG'],
         image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=800&q=80',
@@ -1621,6 +1647,8 @@
         name: 'Calca Cargo Tech Utility',
         category: 'calcas',
         price: 239.90,
+        pixDiscountEnabled: true,
+        pixDiscountPercent: 10,
         colors: ['Preto', 'Grafite'],
         sizes: ['38', '40', '42', '44'],
         image: 'https://images.unsplash.com/photo-1517438476312-10d79c077509?auto=format&fit=crop&w=800&q=80',
@@ -1631,6 +1659,8 @@
         name: 'Jaqueta Bomber Minimal',
         category: 'jaquetas',
         price: 299.90,
+        pixDiscountEnabled: true,
+        pixDiscountPercent: 10,
         colors: ['Preto', 'Areia'],
         sizes: ['P', 'M', 'G', 'GG'],
         image: 'https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=800&q=80',
@@ -1641,6 +1671,8 @@
         name: 'Oversized Tee Drop 04',
         category: 'lancamentos',
         price: 139.90,
+        pixDiscountEnabled: true,
+        pixDiscountPercent: 10,
         colors: ['Branco', 'Chumbo'],
         sizes: ['P', 'M', 'G', 'GG'],
         image: 'https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?auto=format&fit=crop&w=800&q=80',
@@ -1720,9 +1752,21 @@
       return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     }
 
-    function getPixPrice(price) {
+    function getProductPixDiscountPercent(prod) {
+      if (!prod || typeof prod !== 'object') return 0;
+      if (prod.pixDiscountEnabled === false) return 0;
+      const pct = Number(prod.pixDiscountPercent);
+      if (!Number.isNaN(pct) && pct > 0) {
+        return Math.min(95, Math.max(0, pct));
+      }
+      if (prod.pixDiscountEnabled === true) return 10;
+      return 10;
+    }
+
+    function getPixPrice(price, discountPercent = 10) {
       const num = Number(price) || 0;
-      return Math.round(num * 0.9 * 100) / 100;
+      const pct = Math.min(95, Math.max(0, Number(discountPercent) || 0));
+      return Math.round(num * (1 - pct / 100) * 100) / 100;
     }
 
     let toastTimer = null;
@@ -1761,7 +1805,7 @@
     let customAdminPassword = localStorage.getItem(STORAGE_KEYS.adminPassword) || '';
 
     if (!Array.isArray(categories) || !categories.length) categories = [...DEFAULT_CATEGORIES];
-    if (!Array.isArray(products)) products = [...DEFAULT_PRODUCTS];
+    if (!Array.isArray(products) || !products.length) products = [...DEFAULT_PRODUCTS];
     if (!Array.isArray(slides) || !slides.length) slides = [...DEFAULT_SLIDES];
     if (!Array.isArray(cart)) cart = [];
     if (!Array.isArray(shippingRates)) shippingRates = [];
@@ -1784,7 +1828,9 @@
       extraImages: [],
       colorVariants: [],
       pendingVariantImage: '',
-      offerColor: 'green'
+      offerColor: 'green',
+      pixDiscountEnabled: true,
+      pixDiscountPercent: 10
     };
 
     const CLOTHING_COLOR_TABLE = [
@@ -1814,6 +1860,120 @@
         { name: 'Preto', hex: '#141414' }
       ]
     };
+
+    function compressDataUrlForQuota(dataUrl, maxSide = 960, quality = 0.72) {
+      return new Promise((resolve) => {
+        if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) {
+          resolve(dataUrl);
+          return;
+        }
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width || maxSide;
+          let h = img.height || maxSide;
+          if (w > maxSide || h > maxSide) {
+            if (w >= h) {
+              h = Math.max(1, Math.round((h * maxSide) / w));
+              w = maxSide;
+            } else {
+              w = Math.max(1, Math.round((w * maxSide) / h));
+              h = maxSide;
+            }
+          }
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          } catch (e) {
+            resolve(dataUrl);
+          }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
+    function toggleMoreMenu(event) {
+      if (event) event.stopPropagation();
+      const menu = document.getElementById('more-menu-dropdown');
+      if (!menu) return;
+      menu.classList.toggle('hidden');
+    }
+
+    document.addEventListener('click', (e) => {
+      const menu = document.getElementById('more-menu-dropdown');
+      const btn = document.getElementById('more-menu-btn');
+      if (!menu || menu.classList.contains('hidden')) return;
+      if (!menu.contains(e.target) && (!btn || !btn.contains(e.target))) {
+        menu.classList.add('hidden');
+      }
+    });
+
+    function openAdminLoginFromMenu() {
+      const menu = document.getElementById('more-menu-dropdown');
+      if (menu) menu.classList.add('hidden');
+      if (isAdminLoggedIn) {
+        openAdminPanel();
+        return;
+      }
+      const errEl = document.getElementById('admin-login-error');
+      const passInput = document.getElementById('admin-password-input');
+      if (errEl) errEl.classList.add('hidden');
+      if (passInput) passInput.value = '';
+      document.getElementById('admin-login-modal').classList.remove('hidden');
+      if (passInput) setTimeout(() => passInput.focus(), 50);
+    }
+
+    function closeAdminLoginModal() {
+      document.getElementById('admin-login-modal').classList.add('hidden');
+    }
+
+    function handleAdminLogin(event) {
+      event.preventDefault();
+      const input = document.getElementById('admin-password-input');
+      const errEl = document.getElementById('admin-login-error');
+      const typed = String(input?.value || '').trim();
+      const validPasswords = customAdminPassword
+        ? [customAdminPassword, ...DEFAULT_ADMIN_PASSWORDS]
+        : DEFAULT_ADMIN_PASSWORDS;
+
+      if (validPasswords.includes(typed)) {
+        isAdminLoggedIn = true;
+        if (errEl) errEl.classList.add('hidden');
+        closeAdminLoginModal();
+        renderProducts();
+        openAdminPanel();
+        showToast('Acesso de administrador liberado!');
+      } else {
+        if (errEl) errEl.classList.remove('hidden');
+      }
+    }
+
+    function handleSaveAdminPassword(event) {
+      event.preventDefault();
+      const newInput = document.getElementById('admin-new-password-input');
+      const confirmInput = document.getElementById('admin-confirm-password-input');
+      const p1 = String(newInput?.value || '').trim();
+      const p2 = String(confirmInput?.value || '').trim();
+
+      if (p1.length < 4) {
+        showToast('A nova senha deve ter pelo menos 4 caracteres.');
+        return;
+      }
+      if (p1 !== p2) {
+        showToast('As senhas digitadas nao conferem.');
+        return;
+      }
+      customAdminPassword = p1;
+      safeSetItem(STORAGE_KEYS.adminPassword, customAdminPassword);
+      if (newInput) newInput.value = '';
+      if (confirmInput) confirmInput.value = '';
+      if (typeof window.syncStoreStateNow === 'function') window.syncStoreStateNow(true);
+      showToast('Senha do administrador atualizada e sincronizada!');
+    }
 
     function renderAdminStoreIdBox() {
       const box = document.getElementById('admin-sync-user-id');
@@ -2204,17 +2364,142 @@
       renderProducts();
     }
 
+    function closeQuickEditProductModal() {
+      const modal = document.getElementById('quick-edit-product-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function selectQuickEditOfferColor(color) {
+      quickEditState.offerColor = color === 'gold' ? 'gold' : 'green';
+      const greenBtn = document.getElementById('offer-color-btn-green');
+      const goldBtn = document.getElementById('offer-color-btn-gold');
+      if (!greenBtn || !goldBtn) return;
+
+      if (quickEditState.offerColor === 'gold') {
+        goldBtn.className = 'py-2 px-2.5 rounded-xl text-xs font-extrabold border border-[#FFD700] bg-[#FFD700]/20 text-[#FFD700] cursor-pointer';
+        greenBtn.className = 'py-2 px-2.5 rounded-xl text-xs font-extrabold border border-neutral-700 bg-surface text-neutral-300 cursor-pointer';
+      } else {
+        greenBtn.className = 'py-2 px-2.5 rounded-xl text-xs font-extrabold border border-[#39FF14] bg-[#39FF14]/20 text-[#39FF14] cursor-pointer';
+        goldBtn.className = 'py-2 px-2.5 rounded-xl text-xs font-extrabold border border-neutral-700 bg-surface text-neutral-300 cursor-pointer';
+      }
+    }
+
+    function renderQuickEditExtraThumbs() {
+      const box = document.getElementById('quick-edit-extra-thumbs');
+      if (!box) return;
+      if (!quickEditState.extraImages.length) {
+        box.innerHTML = '<span class="text-[11px] text-neutral-500">Nenhuma foto extra adicionada.</span>';
+        return;
+      }
+      box.innerHTML = quickEditState.extraImages.map((src, idx) => `
+        <div class="relative w-12 h-14 rounded-lg overflow-hidden border border-neutral-700 bg-surface">
+          <img src="${escapeHtml(src)}" alt="Extra ${idx + 1}" class="w-full h-full object-cover" />
+          <button
+            type="button"
+            onclick="removeQuickEditExtraImage(${idx})"
+            class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/80 text-[10px] text-white flex items-center justify-center cursor-pointer"
+          >✕</button>
+        </div>
+      `).join('');
+    }
+
+    function handleQuickEditExtraDevicePhotos(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+      files.forEach(file => {
+        readImageFileCompressed(file, (dataUrl) => {
+          quickEditState.extraImages.push(dataUrl);
+          renderQuickEditExtraThumbs();
+        }, { maxSide: 820, quality: 0.72, keepOriginalIfSmall: false });
+      });
+      event.target.value = '';
+    }
+
+    function removeQuickEditExtraImage(idx) {
+      quickEditState.extraImages.splice(idx, 1);
+      renderQuickEditExtraThumbs();
+    }
+
+    function handleNewVariantDevicePhoto(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      readImageFileCompressed(file, (dataUrl) => {
+        quickEditState.pendingVariantImage = dataUrl;
+        const lbl = document.getElementById('new-variant-file-label');
+        if (lbl) lbl.textContent = 'Foto pronta ✓';
+      }, { maxSide: 820, quality: 0.72, keepOriginalIfSmall: false });
+    }
+
+    function renderQuickEditColorVariants() {
+      const list = document.getElementById('quick-edit-color-variants-list');
+      if (!list) return;
+      if (!quickEditState.colorVariants.length) {
+        list.innerHTML = '<p class="text-[11px] text-neutral-500">Nenhuma cor adicionada ainda.</p>';
+        return;
+      }
+      list.innerHTML = quickEditState.colorVariants.map((v, idx) => `
+        <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-surface border border-neutral-800 text-xs">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-4 h-4 rounded-full border border-white/30 shrink-0" style="background-color: ${escapeHtml(v.hex)};"></span>
+            <img src="${escapeHtml(v.image)}" alt="${escapeHtml(v.name)}" class="w-8 h-10 rounded object-cover shrink-0" />
+            <span class="font-semibold text-white truncate">${escapeHtml(v.name)}</span>
+          </div>
+          <button
+            type="button"
+            onclick="removeQuickEditColorVariant(${idx})"
+            class="px-2 py-1 rounded-lg bg-red-500/15 text-red-400 text-[11px] font-bold hover:bg-red-500/25 cursor-pointer shrink-0"
+          >
+            Remover
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function addQuickEditColorVariant() {
+      const nameInput = document.getElementById('new-variant-color-name');
+      const hexInput = document.getElementById('new-variant-color-hex');
+      const mainImgInput = document.getElementById('quick-edit-prod-image');
+      const name = String(nameInput?.value || '').trim();
+      const hex = String(hexInput?.value || '#111111').trim();
+      if (!name) {
+        showToast('Digite o nome da cor.');
+        return;
+      }
+      const img = quickEditState.pendingVariantImage || String(mainImgInput?.value || '').trim();
+      if (!img) {
+        showToast('Escolha uma foto para essa cor ou defina a foto principal.');
+        return;
+      }
+      quickEditState.colorVariants.push({ name, hex, image: img });
+      quickEditState.pendingVariantImage = '';
+      if (nameInput) nameInput.value = '';
+      const fileInput = document.getElementById('new-variant-file-input');
+      if (fileInput) fileInput.value = '';
+      const lbl = document.getElementById('new-variant-file-label');
+      if (lbl) lbl.textContent = 'Foto desta cor (aparelho)';
+      renderQuickEditColorVariants();
+    }
+
+    function removeQuickEditColorVariant(idx) {
+      quickEditState.colorVariants.splice(idx, 1);
+      renderQuickEditColorVariants();
+    }
+
     function openQuickEditProductModal(productId) {
       if (!isAdminLoggedIn) return;
       const prod = products.find(p => p.id === productId);
       if (!prod) return;
 
       const variants = getProductColorVariants(prod);
+      const pct = getProductPixDiscountPercent(prod);
+      const hasDiscount = pct > 0;
       quickEditState = {
         extraImages: Array.isArray(prod.extraImages) ? [...prod.extraImages] : [],
         colorVariants: variants.map(v => ({ ...v })),
         pendingVariantImage: '',
-        offerColor: prod.offerColor === 'gold' ? 'gold' : 'green'
+        offerColor: prod.offerColor === 'gold' ? 'gold' : 'green',
+        pixDiscountEnabled: hasDiscount,
+        pixDiscountPercent: pct > 0 ? pct : 10
       };
 
       document.getElementById('quick-edit-prod-id').value = prod.id;
@@ -2224,15 +2509,15 @@
       document.getElementById('quick-edit-offer-text').value = prod.offerText || '';
       document.getElementById('quick-edit-prod-price').value = Number(prod.price) || 0;
 
-      const fileInput = document.getElementById('quick-edit-file-input');
-      if (fileInput) fileInput.value = '';
-      const varFileLabel = document.getElementById('new-variant-file-label');
-      if (varFileLabel) varFileLabel.textContent = 'Foto desta cor (aparelho)';
+      const discCheckbox = document.getElementById('quick-edit-pix-discount-enabled');
+      const discPctInput = document.getElementById('quick-edit-pix-discount-pct');
+      if (discCheckbox) discCheckbox.checked = hasDiscount;
+      if (discPctInput) discPctInput.value = hasDiscount ? pct : 10;
+      toggleQuickEditPixDiscountInput(hasDiscount);
 
       renderQuickEditExtraThumbs();
       renderQuickEditColorVariants();
       selectQuickEditOfferColor(quickEditState.offerColor);
-
       document.getElementById('quick-edit-product-modal').classList.remove('hidden');
     }
 
@@ -2243,6 +2528,17 @@
         document.getElementById('quick-edit-prod-image').value = dataUrl;
         document.getElementById('quick-edit-preview-img').src = dataUrl;
       }, { maxSide: 900, quality: 0.74, keepOriginalIfSmall: false });
+    }
+
+    function toggleQuickEditPixDiscountInput(enabled) {
+      quickEditState.pixDiscountEnabled = Boolean(enabled);
+      const pctInput = document.getElementById('quick-edit-pix-discount-pct');
+      if (!pctInput) return;
+      pctInput.disabled = !enabled;
+      pctInput.classList.toggle('opacity-50', !enabled);
+      if (enabled && (!pctInput.value || Number(pctInput.value) <= 0)) {
+        pctInput.value = quickEditState.pixDiscountPercent || 10;
+      }
     }
 
     function renderProducts() {
@@ -2278,8 +2574,8 @@
         const activeColor = selectedCardColorByProduct[prod.id] || (variants[0] && variants[0].name) || 'Padrao';
         const activeVariant = variants.find(v => v.name === activeColor) || variants[0];
         const displayImg = (activeVariant && activeVariant.image) || prod.image;
-        const pixPrice = getPixPrice(prod.price);
-
+        const pixPct = getProductPixDiscountPercent(prod);
+        const pixPrice = getPixPrice(prod.price, pixPct);
         const offerBadge = prod.offerText
           ? `<span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded mb-1.5 ${
               prod.offerColor === 'gold'
@@ -2336,18 +2632,18 @@
               </div>
             </div>
 
-            <div class="px-2.5 sm:px-4 pb-2.5 sm:pb-4 pt-1 flex items-center justify-between gap-1.5 sm:gap-2">
+            <div class="px-2.5 sm:px-4 pb-2.5 sm:pb-4 pt-1 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-1.5 sm:gap-2">
               <button
                 type="button"
                 onclick="event.stopPropagation(); quickAddToCart('${escapeHtml(prod.id)}')"
-                class="btn-add-no-zoom px-2 py-1 sm:py-2 sm:px-2.5 rounded-md sm:rounded-xl bg-surfaceAlt hover:bg-neutral-700 border border-neutral-700 text-[9px] sm:text-[11px] leading-tight font-bold text-white cursor-pointer shrink-0"
+                class="btn-add-no-zoom w-full sm:w-auto px-2 py-1.5 sm:py-2 sm:px-2.5 rounded-lg sm:rounded-xl bg-surfaceAlt hover:bg-neutral-700 border border-neutral-700 text-[10px] sm:text-[11px] leading-tight font-bold text-white cursor-pointer shrink-0 text-center"
               >
                 + Sacola
               </button>
               <button
                 type="button"
                 onclick="event.stopPropagation(); buyNowToCheckout('${escapeHtml(prod.id)}')"
-                class="btn-add-no-zoom px-2 py-1 sm:py-2 sm:px-3 rounded-md sm:rounded-xl bg-volt text-base text-[9px] sm:text-[11px] leading-tight font-extrabold uppercase tracking-tight sm:tracking-normal hover:brightness-105 cursor-pointer shrink-0"
+                class="btn-add-no-zoom w-full sm:w-auto px-2 py-1.5 sm:py-2 sm:px-3 rounded-lg sm:rounded-xl bg-volt text-base text-[10px] sm:text-[11px] leading-tight font-extrabold uppercase tracking-tight sm:tracking-normal hover:brightness-105 cursor-pointer shrink-0 text-center"
               >
                 COMPRAR AGORA
               </button>
@@ -2355,242 +2651,6 @@
           </article>
         `;
       }).join('');
-    }
-
-    function toggleMoreMenu(event) {
-      if (event) event.stopPropagation();
-      const dd = document.getElementById('more-menu-dropdown');
-      if (!dd) return;
-      dd.classList.toggle('hidden');
-    }
-
-    document.addEventListener('click', (e) => {
-      const dd = document.getElementById('more-menu-dropdown');
-      const btn = document.getElementById('more-menu-btn');
-      if (dd && !dd.classList.contains('hidden')) {
-        if (!dd.contains(e.target) && (!btn || !btn.contains(e.target))) {
-          dd.classList.add('hidden');
-        }
-      }
-    });
-
-    function openAdminLoginFromMenu() {
-      const dd = document.getElementById('more-menu-dropdown');
-      if (dd) dd.classList.add('hidden');
-      if (isAdminLoggedIn) {
-        openAdminPanel();
-        return;
-      }
-      const errEl = document.getElementById('admin-login-error');
-      const passInput = document.getElementById('admin-password-input');
-      if (errEl) errEl.classList.add('hidden');
-      if (passInput) passInput.value = '';
-      document.getElementById('admin-login-modal').classList.remove('hidden');
-    }
-
-    function closeAdminLoginModal() {
-      document.getElementById('admin-login-modal').classList.add('hidden');
-    }
-
-    function handleAdminLogin(event) {
-      event.preventDefault();
-      const input = document.getElementById('admin-password-input');
-      const errEl = document.getElementById('admin-login-error');
-      const typed = String(input?.value || '').trim();
-      const allowedPasswords = customAdminPassword
-        ? [customAdminPassword]
-        : DEFAULT_ADMIN_PASSWORDS;
-      if (allowedPasswords.includes(typed)) {
-        isAdminLoggedIn = true;
-        if (errEl) errEl.classList.add('hidden');
-        closeAdminLoginModal();
-        renderProducts();
-        openAdminPanel();
-        showToast('Modo Administrador ativado!');
-      } else if (errEl) {
-        errEl.classList.remove('hidden');
-      }
-    }
-
-    function handleSaveAdminPassword(event) {
-      event.preventDefault();
-      if (!isAdminLoggedIn) return;
-      const newPassInput = document.getElementById('admin-new-password-input');
-      const confirmPassInput = document.getElementById('admin-confirm-password-input');
-      const nextPass = String(newPassInput?.value || '').trim();
-      const confirmPass = String(confirmPassInput?.value || '').trim();
-
-      if (nextPass.length < 4) {
-        showToast('A nova senha deve ter pelo menos 4 caracteres.');
-        return;
-      }
-      if (nextPass !== confirmPass) {
-        showToast('A confirmacao da senha nao confere.');
-        return;
-      }
-
-      customAdminPassword = nextPass;
-      safeSetItem(STORAGE_KEYS.adminPassword, customAdminPassword);
-      if (newPassInput) newPassInput.value = '';
-      if (confirmPassInput) confirmPassInput.value = '';
-      if (typeof window.syncStoreStateNow === 'function') window.syncStoreStateNow(true);
-      showToast('Senha do administrador atualizada e sincronizada!');
-    }
-
-    function compressDataUrlForQuota(dataUrl, maxSide = 900, quality = 0.72) {
-      return new Promise((resolve) => {
-        if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) {
-          resolve(dataUrl);
-          return;
-        }
-        const img = new Image();
-        img.onload = () => {
-          let w = img.width || 900;
-          let h = img.height || 600;
-          if (w > maxSide || h > maxSide) {
-            if (w >= h) {
-              h = Math.max(1, Math.round((h * maxSide) / w));
-              w = maxSide;
-            } else {
-              w = Math.max(1, Math.round((w * maxSide) / h));
-              h = maxSide;
-            }
-          }
-          try {
-            const canvas = document.createElement('canvas');
-            canvas.width = w;
-            canvas.height = h;
-            const ctx = canvas.getContext('2d');
-            ctx.imageSmoothingEnabled = true;
-            ctx.imageSmoothingQuality = 'high';
-            ctx.drawImage(img, 0, 0, w, h);
-            let out = canvas.toDataURL('image/jpeg', quality);
-            if (out.length > 320000) {
-              out = canvas.toDataURL('image/jpeg', 0.58);
-            }
-            resolve(out);
-          } catch (err) {
-            resolve(dataUrl);
-          }
-        };
-        img.onerror = () => resolve(dataUrl);
-        img.src = dataUrl;
-      });
-    }
-
-    function handleQuickEditExtraDevicePhotos(event) {
-      const files = Array.from(event.target.files || []);
-      if (!files.length) return;
-      files.forEach(file => {
-        readImageFileCompressed(file, (dataUrl) => {
-          quickEditState.extraImages.push(dataUrl);
-          renderQuickEditExtraThumbs();
-        }, { maxSide: 900, quality: 0.74, keepOriginalIfSmall: false });
-      });
-    }
-
-    function removeQuickEditExtraThumb(idx) {
-      quickEditState.extraImages.splice(idx, 1);
-      renderQuickEditExtraThumbs();
-    }
-
-    function renderQuickEditExtraThumbs() {
-      const box = document.getElementById('quick-edit-extra-thumbs');
-      if (!box) return;
-      if (!quickEditState.extraImages.length) {
-        box.innerHTML = '<span class="text-[11px] text-neutral-500">Nenhuma foto extra adicionada.</span>';
-        return;
-      }
-      box.innerHTML = quickEditState.extraImages.map((src, idx) => `
-        <div class="relative w-12 h-14 rounded-lg overflow-hidden border border-neutral-700 bg-surfaceAlt">
-          <img src="${escapeHtml(src)}" alt="Extra ${idx + 1}" class="w-full h-full object-cover" />
-          <button
-            type="button"
-            onclick="removeQuickEditExtraThumb(${idx})"
-            class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/80 text-[10px] text-white flex items-center justify-center cursor-pointer"
-          >✕</button>
-        </div>
-      `).join('');
-    }
-
-    function handleNewVariantDevicePhoto(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      readImageFileCompressed(file, (dataUrl) => {
-        quickEditState.pendingVariantImage = dataUrl;
-        const label = document.getElementById('new-variant-file-label');
-        if (label) label.textContent = 'Foto selecionada ✓';
-      }, { maxSide: 900, quality: 0.74, keepOriginalIfSmall: false });
-    }
-
-    function addQuickEditColorVariant() {
-      const hex = document.getElementById('new-variant-color-hex')?.value || '#111111';
-      const nameInput = document.getElementById('new-variant-color-name');
-      const name = String(nameInput?.value || '').trim();
-      if (!name) {
-        showToast('Digite o nome da cor antes de adicionar.');
-        return;
-      }
-      const mainImg = document.getElementById('quick-edit-prod-image')?.value || '';
-      quickEditState.colorVariants.push({
-        name,
-        hex,
-        image: quickEditState.pendingVariantImage || mainImg
-      });
-      if (nameInput) nameInput.value = '';
-      quickEditState.pendingVariantImage = '';
-      const label = document.getElementById('new-variant-file-label');
-      if (label) label.textContent = 'Foto desta cor (aparelho)';
-      renderQuickEditColorVariants();
-    }
-
-    function removeQuickEditColorVariant(idx) {
-      quickEditState.colorVariants.splice(idx, 1);
-      renderQuickEditColorVariants();
-    }
-
-    function renderQuickEditColorVariants() {
-      const box = document.getElementById('quick-edit-color-variants-list');
-      if (!box) return;
-      if (!quickEditState.colorVariants.length) {
-        box.innerHTML = '<p class="text-[11px] text-neutral-500">Nenhuma cor configurada.</p>';
-        return;
-      }
-      box.innerHTML = quickEditState.colorVariants.map((v, idx) => `
-        <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-surface border border-neutral-800 text-xs">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="w-4 h-4 rounded-full border border-white/40 shrink-0" style="background-color: ${escapeHtml(v.hex)};"></span>
-            <span class="font-semibold text-white truncate">${escapeHtml(v.name)}</span>
-            ${v.image ? `<img src="${escapeHtml(v.image)}" alt="${escapeHtml(v.name)}" class="w-6 h-7 rounded object-cover border border-neutral-700 shrink-0" />` : ''}
-          </div>
-          <button
-            type="button"
-            onclick="removeQuickEditColorVariant(${idx})"
-            class="text-red-400 hover:underline text-[11px] font-bold cursor-pointer"
-          >
-            Remover
-          </button>
-        </div>
-      `).join('');
-    }
-
-    function selectQuickEditOfferColor(color) {
-      quickEditState.offerColor = color === 'gold' ? 'gold' : 'green';
-      const greenBtn = document.getElementById('offer-color-btn-green');
-      const goldBtn = document.getElementById('offer-color-btn-gold');
-      if (greenBtn && goldBtn) {
-        if (quickEditState.offerColor === 'green') {
-          greenBtn.className = 'py-2 px-2.5 rounded-xl text-xs font-extrabold border border-[#39FF14] bg-[#39FF14]/20 text-[#39FF14] cursor-pointer';
-          goldBtn.className = 'py-2 px-2.5 rounded-xl text-xs font-extrabold border border-neutral-700 bg-surface text-neutral-300 cursor-pointer';
-        } else {
-          goldBtn.className = 'py-2 px-2.5 rounded-xl text-xs font-extrabold border border-[#FFD700] bg-[#FFD700]/20 text-[#FFD700] cursor-pointer';
-          greenBtn.className = 'py-2 px-2.5 rounded-xl text-xs font-extrabold border border-neutral-700 bg-surface text-neutral-300 cursor-pointer';
-        }
-      }
-    }
-
-    function closeQuickEditProductModal() {
-      document.getElementById('quick-edit-product-modal').classList.add('hidden');
     }
 
     function handleQuickEditProductSubmit(event) {
@@ -2604,6 +2664,9 @@
       const image = String(document.getElementById('quick-edit-prod-image')?.value || '').trim();
       const offerText = String(document.getElementById('quick-edit-offer-text')?.value || '').trim();
       const price = Number(document.getElementById('quick-edit-prod-price')?.value || 0);
+      const discEnabled = Boolean(document.getElementById('quick-edit-pix-discount-enabled')?.checked);
+      const rawPct = Number(document.getElementById('quick-edit-pix-discount-pct')?.value || 0);
+      const pixDiscountPercent = discEnabled ? Math.min(95, Math.max(0, rawPct)) : 0;
 
       const finalVariants = quickEditState.colorVariants.length > 0
         ? quickEditState.colorVariants.map(v => ({
@@ -2622,6 +2685,8 @@
         offerText,
         offerColor: quickEditState.offerColor,
         price,
+        pixDiscountEnabled: pixDiscountPercent > 0,
+        pixDiscountPercent,
         updatedAt: Date.now()
       };
 
@@ -2645,6 +2710,8 @@
 
       const variants = getProductColorVariants(prod);
       const sizes = Array.isArray(prod.sizes) && prod.sizes.length ? prod.sizes : ['Unico'];
+      const pixPct = getProductPixDiscountPercent(prod);
+      const pixPrice = getPixPrice(prod.price, pixPct);
 
       let selectedColor = selectedCardColorByProduct[prod.id] || variants[0].name;
       let selectedSize = sizes[0];
@@ -2655,8 +2722,23 @@
       document.getElementById('modal-prod-category').textContent = prod.category || 'Catalogo';
       document.getElementById('modal-prod-name').textContent = prod.name;
       document.getElementById('modal-prod-desc').textContent = prod.description || '';
-      document.getElementById('modal-prod-pix-price').textContent = formatBRL(getPixPrice(prod.price));
-      document.getElementById('modal-prod-card-price').textContent = formatBRL(prod.price);
+      document.getElementById('modal-prod-pix-price').textContent = formatBRL(pixPrice);
+      const cardPriceEl = document.getElementById('modal-prod-card-price');
+      const hintEl = document.getElementById('modal-prod-pix-hint');
+      if (cardPriceEl) {
+        if (pixPct > 0) {
+          cardPriceEl.textContent = formatBRL(prod.price);
+          cardPriceEl.classList.remove('hidden');
+        } else {
+          cardPriceEl.textContent = '';
+          cardPriceEl.classList.add('hidden');
+        }
+      }
+      if (hintEl) {
+        hintEl.textContent = pixPct > 0
+          ? `${pixPct}% de desconto pagando no PIX`
+          : 'Sem desconto adicional no PIX nesta peca';
+      }
 
       const colorBox = document.getElementById('modal-color-options');
       const sizeBox = document.getElementById('modal-size-options');
@@ -2726,12 +2808,15 @@
     }
 
     function addToCart(prod, color, size) {
-      const unitPrice = getPixPrice(prod.price);
+      const pixPct = getProductPixDiscountPercent(prod);
+      const unitPrice = getPixPrice(prod.price, pixPct);
       const existingIdx = cart.findIndex(
         item => item.id === prod.id && item.color === color && item.size === size
       );
       if (existingIdx >= 0) {
         cart[existingIdx].qty = (Number(cart[existingIdx].qty) || 1) + 1;
+        cart[existingIdx].unitPrice = unitPrice;
+        cart[existingIdx].pixDiscountPercent = pixPct;
       } else {
         cart.push({
           id: prod.id,
@@ -2740,7 +2825,8 @@
           color,
           size,
           qty: 1,
-          unitPrice
+          unitPrice,
+          pixDiscountPercent: pixPct
         });
       }
       saveCart();
@@ -2829,7 +2915,7 @@
           <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" class="w-14 h-16 rounded-lg object-cover shrink-0 bg-surfaceAlt" />
           <div class="flex-1 min-w-0">
             <p class="text-xs font-bold text-white truncate">${escapeHtml(item.name)}</p>
-            <p class="text-[11px] text-neutral-400">${escapeHtml(item.color)} • Tam: ${escapeHtml(item.size)}</p>
+            <p class="text-[11px] text-neutral-400">${escapeHtml(item.color)} • Tam: ${escapeHtml(item.size)}${(Number(item.pixDiscountPercent) || 0) > 0 ? ` • ${Number(item.pixDiscountPercent)}% OFF PIX` : ''}</p>
             <p class="text-xs font-extrabold text-volt mt-0.5">${formatBRL((Number(item.unitPrice) || 0) * (Number(item.qty) || 1))}</p>
           </div>
           <div class="flex flex-col items-end gap-1.5 shrink-0">
@@ -3352,7 +3438,7 @@
           <div class="flex items-center justify-between gap-2 text-xs">
             <div class="min-w-0">
               <p class="font-semibold text-white truncate">${escapeHtml(item.name)}</p>
-              <p class="text-[11px] text-neutral-400">${escapeHtml(item.color)} • ${escapeHtml(item.size)} • ${item.qty}x</p>
+              <p class="text-[11px] text-neutral-400">${escapeHtml(item.color)} • ${escapeHtml(item.size)} • ${item.qty}x${(Number(item.pixDiscountPercent) || 0) > 0 ? ` (${Number(item.pixDiscountPercent)}% OFF PIX)` : ''}</p>
             </div>
             <span class="font-bold text-neutral-200 shrink-0">${formatBRL((Number(item.unitPrice) || 0) * (Number(item.qty) || 1))}</span>
           </div>
@@ -3583,10 +3669,11 @@
       lines.push('', '*Itens do pedido:*');
       order.items.forEach(item => {
         const itemTotal = (Number(item.unitPrice) || 0) * (Number(item.qty) || 1);
-        lines.push(`• ${item.qty}x ${item.name} (${item.color}, Tam: ${item.size}) — ${formatBRL(itemTotal)}`);
+        const pct = Number(item.pixDiscountPercent) || 0;
+        lines.push(`• ${item.qty}x ${item.name} (${item.color}, Tam: ${item.size})${pct > 0 ? ` [${pct}% OFF PIX]` : ''} — ${formatBRL(itemTotal)}`);
       });
 
-      lines.push('', `*Subtotal (PIX 10% OFF):* ${formatBRL(order.subtotal)}`);
+      lines.push('', `*Subtotal (PIX):* ${formatBRL(order.subtotal)}`);
       lines.push(`*Frete:* ${order.shipping.label}`);
       lines.push(`*Total:* ${formatBRL(order.total)}`);
 
@@ -3938,6 +4025,8 @@
         name,
         category,
         price,
+        pixDiscountEnabled: true,
+        pixDiscountPercent: 10,
         colors: colorVariants.map(v => v.name),
         colorVariants,
         sizes: sizes.length ? sizes : ['Unico'],
@@ -3979,14 +4068,16 @@
         return;
       }
 
+      const pct = getProductPixDiscountPercent(prod);
       box.innerHTML = `
         <form onsubmit="handleSaveFocusedProduct(event, '${escapeHtml(prod.id)}')" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 pt-2">
           <input id="edit-prod-name" type="text" value="${escapeHtml(prod.name)}" required class="px-3 py-2 rounded-xl bg-surface border border-neutral-700 text-xs sm:text-sm text-white" />
           <input id="edit-prod-price" type="number" step="0.01" min="0" value="${Number(prod.price) || 0}" required class="px-3 py-2 rounded-xl bg-surface border border-neutral-700 text-xs sm:text-sm text-white" />
+          <input id="edit-prod-pix-pct" type="number" step="0.5" min="0" max="95" value="${pct}" placeholder="Desconto PIX %" class="px-3 py-2 rounded-xl bg-surface border border-neutral-700 text-xs sm:text-sm text-white" />
           <input id="edit-prod-image" type="text" value="${escapeHtml(prod.image)}" required class="px-3 py-2 rounded-xl bg-surface border border-neutral-700 text-xs sm:text-sm text-white" />
           <input id="edit-prod-colors" type="text" value="${escapeHtml((prod.colors || []).join(', '))}" class="px-3 py-2 rounded-xl bg-surface border border-neutral-700 text-xs sm:text-sm text-white" />
           <input id="edit-prod-sizes" type="text" value="${escapeHtml((prod.sizes || []).join(', '))}" class="px-3 py-2 rounded-xl bg-surface border border-neutral-700 text-xs sm:text-sm text-white" />
-          <button type="submit" class="px-4 py-2 rounded-xl bg-volt text-base text-xs font-extrabold uppercase cursor-pointer">Atualizar Peca</button>
+          <button type="submit" class="sm:col-span-2 md:col-span-3 px-4 py-2 rounded-xl bg-volt text-base text-xs font-extrabold uppercase cursor-pointer">Atualizar Peca</button>
         </form>
       `;
     }
@@ -3998,6 +4089,8 @@
 
       const name = String(document.getElementById('edit-prod-name')?.value || '').trim();
       const price = Number(document.getElementById('edit-prod-price')?.value || 0);
+      const rawPct = Number(document.getElementById('edit-prod-pix-pct')?.value || 0);
+      const pixDiscountPercent = Math.min(95, Math.max(0, rawPct));
       const image = String(document.getElementById('edit-prod-image')?.value || '').trim();
       const colors = String(document.getElementById('edit-prod-colors')?.value || '').split(',').map(s => s.trim()).filter(Boolean);
       const sizes = String(document.getElementById('edit-prod-sizes')?.value || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -4006,6 +4099,8 @@
         ...products[idx],
         name,
         price,
+        pixDiscountEnabled: pixDiscountPercent > 0,
+        pixDiscountPercent,
         image,
         colors: colors.length ? colors : ['Padrao'],
         sizes: sizes.length ? sizes : ['Unico'],
@@ -4027,20 +4122,23 @@
     function renderAdminProductsList() {
       const list = document.getElementById('admin-products-list');
       if (!list) return;
-      list.innerHTML = products.map(p => `
-        <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-base border border-neutral-800">
-          <div class="flex items-center gap-3 min-w-0">
-            <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" class="w-11 h-14 rounded-lg object-cover shrink-0" />
-            <div class="min-w-0">
-              <p class="text-xs font-bold text-white truncate">${escapeHtml(p.name)}</p>
-              <p class="text-[11px] text-white font-semibold" style="color: #FFFFFF;">${formatBRL(p.price)}</p>
+      list.innerHTML = products.map(p => {
+        const pct = getProductPixDiscountPercent(p);
+        return `
+          <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-base border border-neutral-800">
+            <div class="flex items-center gap-3 min-w-0">
+              <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" class="w-11 h-14 rounded-lg object-cover shrink-0" />
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-white truncate">${escapeHtml(p.name)}</p>
+                <p class="text-[11px] text-white font-semibold" style="color: #FFFFFF;">${formatBRL(p.price)}${pct > 0 ? ` • ${pct}% OFF PIX` : ''}</p>
+              </div>
             </div>
+            <button type="button" onclick="deleteProduct('${escapeHtml(p.id)}')" class="px-2.5 py-1.5 rounded-lg bg-red-500/15 text-red-400 text-xs font-bold hover:bg-red-500/25 cursor-pointer shrink-0">
+              Excluir
+            </button>
           </div>
-          <button type="button" onclick="deleteProduct('${escapeHtml(p.id)}')" class="px-2.5 py-1.5 rounded-lg bg-red-500/15 text-red-400 text-xs font-bold hover:bg-red-500/25 cursor-pointer shrink-0">
-            Excluir
-          </button>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     function deleteProduct(id) {
@@ -4303,11 +4401,51 @@
     }
 
     function updateSyncUi(enabled, statusText, diagnosticText = '') {
+      if (!window.firebaseSyncState || typeof window.firebaseSyncState !== 'object') {
+        window.firebaseSyncState = {
+          enabled: false,
+          userId: '',
+          status: 'Conectando...',
+          diagnostic: ''
+        };
+      }
       window.firebaseSyncState.enabled = Boolean(enabled);
       window.firebaseSyncState.status = statusText;
       window.firebaseSyncState.diagnostic = diagnosticText;
-      renderAdminStoreIdBox();
+      if (typeof renderAdminStoreIdBox === 'function') {
+        renderAdminStoreIdBox();
+      } else if (typeof window.renderAdminStoreIdBox === 'function') {
+        window.renderAdminStoreIdBox();
+      }
     }
+
+    function renderAdminStoreIdBox() {
+      const box = document.getElementById('admin-sync-user-id');
+      const statusEl = document.getElementById('admin-sync-status-text');
+      const diagEl = document.getElementById('admin-sync-diagnostic-text');
+      const state = window.firebaseSyncState || {};
+
+      if (box) {
+        box.textContent = state.userId || 'Modo publico / conectando...';
+      }
+      if (statusEl) {
+        statusEl.textContent = state.status || 'Conectando...';
+        statusEl.className = state.enabled
+          ? 'font-semibold text-volt'
+          : 'font-semibold text-amber-400';
+      }
+      if (diagEl) {
+        const diag = String(state.diagnostic || '').trim();
+        if (diag) {
+          diagEl.textContent = diag;
+          diagEl.classList.remove('hidden');
+        } else {
+          diagEl.classList.add('hidden');
+        }
+      }
+    }
+
+    window.renderAdminStoreIdBox = renderAdminStoreIdBox;
 
     function formatFirestoreErrorHelp(err) {
       const code = String(err?.code || '');
@@ -4370,6 +4508,8 @@
         description: String(prod.description || ''),
         offerText: String(prod.offerText || ''),
         offerColor: prod.offerColor === 'gold' ? 'gold' : 'green',
+        pixDiscountEnabled: getProductPixDiscountPercent(prod) > 0,
+        pixDiscountPercent: getProductPixDiscountPercent(prod),
         updatedAt: Number(prod.updatedAt) || Date.now()
       };
     }
@@ -4647,12 +4787,22 @@
         }
       });
 
-      if (list.length > 0 || hasReceivedRemoteProductsSnapshot) {
+      if (list.length > 0) {
         hasReceivedRemoteProductsSnapshot = true;
         list.sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
         isApplyingRemoteSnapshot = true;
         try {
           products = list;
+          safeSetItem(STORAGE_KEYS.products, JSON.stringify(products));
+          renderProducts();
+          refreshOpenAdminViews();
+        } finally {
+          isApplyingRemoteSnapshot = false;
+        }
+      } else if (hasReceivedRemoteProductsSnapshot) {
+        isApplyingRemoteSnapshot = true;
+        try {
+          products = [...DEFAULT_PRODUCTS];
           safeSetItem(STORAGE_KEYS.products, JSON.stringify(products));
           renderProducts();
           refreshOpenAdminViews();
