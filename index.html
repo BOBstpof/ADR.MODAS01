@@ -196,7 +196,7 @@
   </style>
 </head>
 <body>
-  <!-- Barra superior informativa de ofertas (Announcement Bar) -->
+  <!-- Barra superior informativa de ofertas -->
   <div id="top-ticker" class="announcement-glass w-full border-b text-[11px] sm:text-xs overflow-hidden transition-colors">
     <div class="w-full h-8 flex items-center overflow-hidden">
       <div id="top-ticker-marquee" class="offer-marquee-track font-bold">
@@ -1761,7 +1761,7 @@
     let customAdminPassword = localStorage.getItem(STORAGE_KEYS.adminPassword) || '';
 
     if (!Array.isArray(categories) || !categories.length) categories = [...DEFAULT_CATEGORIES];
-    if (!Array.isArray(products) || !products.length) products = [...DEFAULT_PRODUCTS];
+    if (!Array.isArray(products)) products = [...DEFAULT_PRODUCTS];
     if (!Array.isArray(slides) || !slides.length) slides = [...DEFAULT_SLIDES];
     if (!Array.isArray(cart)) cart = [];
     if (!Array.isArray(shippingRates)) shippingRates = [];
@@ -4016,9 +4016,12 @@
       if (typeof window.syncSingleProductToCloud === 'function') {
         window.syncSingleProductToCloud(products[idx]);
       }
+      if (typeof window.syncStoreStateNow === 'function') {
+        window.syncStoreStateNow(true);
+      }
       renderFocusedProductEditor();
       renderAdminProductsList();
-      showToast('Peca atualizada e enviada!');
+      showToast('Peca atualizada e enviada automaticamente!');
     }
 
     function renderAdminProductsList() {
@@ -4046,9 +4049,12 @@
       if (typeof window.deleteSingleProductFromCloud === 'function') {
         window.deleteSingleProductFromCloud(id);
       }
+      if (typeof window.syncStoreStateNow === 'function') {
+        window.syncStoreStateNow(true);
+      }
       renderFocusedProductEditor();
       renderAdminProductsList();
-      showToast('Peca removida e sincronizada.');
+      showToast('Peca removida e sincronizada automaticamente.');
     }
 
     function handleNewSlideDevicePhoto(event) {
@@ -4278,10 +4284,13 @@
     let auth = null;
     let currentUser = null;
     let isApplyingRemoteSnapshot = false;
+    let hasReceivedRemoteProductsSnapshot = false;
     let publishDebounceTimer = null;
     let unsubConfigDoc = null;
     let unsubSlidesDoc = null;
     let unsubProductsCol = null;
+    let isFirebaseInitialized = false;
+    let firebaseInitPromise = null;
 
     function parseFirebaseConfig(raw) {
       if (!raw) return firebaseConfig;
@@ -4303,6 +4312,9 @@
     function formatFirestoreErrorHelp(err) {
       const code = String(err?.code || '');
       const msg = String(err?.message || err || '');
+      if (msg.includes('INTERNAL ASSERTION FAILED')) {
+        return 'Instabilidade temporaria de stream no Firestore corrigida automaticamente. Caso persista em preview/iframe, recarregue a pagina.';
+      }
       if (code.includes('permission-denied') || msg.includes('Missing or insufficient permissions')) {
         return 'BLOQUEIO DE PERMISSAO NO FIREBASE: Entre no Firebase Console > projeto "adrmodas" > Firestore Database > aba "Regras" e troque para: allow read, write: if true; e clique em Publicar.';
       }
@@ -4477,13 +4489,25 @@
     };
 
     window.syncStoreStateNow = function (immediate = false) {
-      if (!db || isApplyingRemoteSnapshot) return;
+      if (isApplyingRemoteSnapshot) return;
       if (publishDebounceTimer) clearTimeout(publishDebounceTimer);
       if (immediate) {
-        publishConfigAndSlidesToFirestore();
+        if (!db && typeof window.initFirebaseRealtimeSync === 'function') {
+          window.initFirebaseRealtimeSync().then(() => {
+            if (db) publishConfigAndSlidesToFirestore();
+          });
+          return;
+        }
+        if (db) publishConfigAndSlidesToFirestore();
       } else {
         publishDebounceTimer = setTimeout(() => {
-          publishConfigAndSlidesToFirestore();
+          if (!db && typeof window.initFirebaseRealtimeSync === 'function') {
+            window.initFirebaseRealtimeSync().then(() => {
+              if (db) publishConfigAndSlidesToFirestore();
+            });
+            return;
+          }
+          if (db) publishConfigAndSlidesToFirestore();
         }, 80);
       }
     };
@@ -4613,6 +4637,31 @@
       }
     }
 
+    function applyRemoteProductsCollection(querySnap) {
+      if (!querySnap) return;
+      const list = [];
+      querySnap.forEach((docItem) => {
+        const item = docItem.data();
+        if (item && item.name) {
+          list.push({ ...item, id: item.id || docItem.id });
+        }
+      });
+
+      if (list.length > 0 || hasReceivedRemoteProductsSnapshot) {
+        hasReceivedRemoteProductsSnapshot = true;
+        list.sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+        isApplyingRemoteSnapshot = true;
+        try {
+          products = list;
+          safeSetItem(STORAGE_KEYS.products, JSON.stringify(products));
+          renderProducts();
+          refreshOpenAdminViews();
+        } finally {
+          isApplyingRemoteSnapshot = false;
+        }
+      }
+    }
+
     async function loadInitialRemoteSnapshot() {
       if (!db) return;
       try {
@@ -4631,25 +4680,8 @@
         }
 
         if (!prodsSnap.empty) {
-          const list = [];
-          prodsSnap.forEach((docItem) => {
-            const item = docItem.data();
-            if (item && item.name) {
-              list.push({ ...item, id: item.id || docItem.id });
-            }
-          });
-          if (list.length > 0) {
-            list.sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
-            isApplyingRemoteSnapshot = true;
-            try {
-              products = list;
-              safeSetItem(STORAGE_KEYS.products, JSON.stringify(products));
-              renderProducts();
-              refreshOpenAdminViews();
-            } finally {
-              isApplyingRemoteSnapshot = false;
-            }
-          }
+          hasReceivedRemoteProductsSnapshot = true;
+          applyRemoteProductsCollection(prodsSnap);
         }
         updateSyncUi(true, 'Conectado em tempo real (Firestore)', '');
       } catch (err) {
@@ -4657,10 +4689,27 @@
       }
     }
 
+    function detachFirestoreListeners() {
+      try {
+        if (typeof unsubConfigDoc === 'function') unsubConfigDoc();
+      } catch (e) {}
+      unsubConfigDoc = null;
+
+      try {
+        if (typeof unsubSlidesDoc === 'function') unsubSlidesDoc();
+      } catch (e) {}
+      unsubSlidesDoc = null;
+
+      try {
+        if (typeof unsubProductsCol === 'function') unsubProductsCol();
+      } catch (e) {}
+      unsubProductsCol = null;
+    }
+
     function attachFirestoreListeners() {
       if (!db) return;
+      detachFirestoreListeners();
 
-      if (typeof unsubConfigDoc === 'function') unsubConfigDoc();
       unsubConfigDoc = onSnapshot(
         doc(db, 'store', 'config'),
         { includeMetadataChanges: false },
@@ -4671,11 +4720,16 @@
           }
         },
         (err) => {
+          if (String(err?.message || '').includes('INTERNAL ASSERTION FAILED')) {
+            setTimeout(() => {
+              if (db) attachFirestoreListeners();
+            }, 600);
+            return;
+          }
           updateSyncUi(false, 'Erro de permissao ou leitura no Firestore', formatFirestoreErrorHelp(err));
         }
       );
 
-      if (typeof unsubSlidesDoc === 'function') unsubSlidesDoc();
       unsubSlidesDoc = onSnapshot(
         doc(db, 'store', 'slides'),
         { includeMetadataChanges: false },
@@ -4685,87 +4739,98 @@
           }
         },
         (err) => {
+          if (String(err?.message || '').includes('INTERNAL ASSERTION FAILED')) return;
           updateSyncUi(false, 'Erro ao ler slides no Firestore', formatFirestoreErrorHelp(err));
         }
       );
 
-      if (typeof unsubProductsCol === 'function') unsubProductsCol();
       unsubProductsCol = onSnapshot(
         collection(db, 'store_products'),
         { includeMetadataChanges: false },
         (querySnap) => {
           updateSyncUi(true, 'Conectado em tempo real (Firestore)', '');
-          if (!querySnap.empty) {
-            const list = [];
-            querySnap.forEach((docItem) => {
-              const item = docItem.data();
-              if (item && item.name) {
-                list.push({ ...item, id: item.id || docItem.id });
-              }
-            });
-            if (list.length > 0) {
-              list.sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
-              isApplyingRemoteSnapshot = true;
-              try {
-                products = list;
-                safeSetItem(STORAGE_KEYS.products, JSON.stringify(products));
-                renderProducts();
-                refreshOpenAdminViews();
-              } finally {
-                isApplyingRemoteSnapshot = false;
-              }
-            }
-          }
+          applyRemoteProductsCollection(querySnap);
         },
         (err) => {
+          if (String(err?.message || '').includes('INTERNAL ASSERTION FAILED')) return;
           updateSyncUi(false, 'Erro ao sincronizar produtos no Firestore', formatFirestoreErrorHelp(err));
         }
       );
     }
 
+    window.addEventListener('unhandledrejection', (event) => {
+      const msg = String(event?.reason?.message || event?.reason || '');
+      if (msg.includes('INTERNAL ASSERTION FAILED')) {
+        event.preventDefault();
+        setTimeout(() => {
+          if (db) attachFirestoreListeners();
+        }, 500);
+      }
+    });
+
     async function initFirebaseRealtimeSync() {
+      if (isFirebaseInitialized && db) return;
+      if (firebaseInitPromise) return firebaseInitPromise;
+
       const config = parseFirebaseConfig(rawFirebaseConfig);
       if (!config || !config.apiKey) {
         return;
       }
 
-      try {
-        const isExisting = getApps().length > 0;
-        const app = isExisting ? getApp() : initializeApp(config);
+      firebaseInitPromise = (async () => {
         try {
-          getAnalytics(app);
-        } catch (analyticsErr) {
-          // Analytics opcional
-        }
-        auth = getAuth(app);
-        try {
-          db = initializeFirestore(app, { experimentalForceLongPolling: true });
-        } catch (fsInitErr) {
-          db = getFirestore(app);
-        }
-
-        try {
-          if (initialAuthToken) {
-            await signInWithCustomToken(auth, initialAuthToken);
-          } else {
-            await signInAnonymously(auth);
+          const isExisting = getApps().length > 0;
+          const app = isExisting ? getApp() : initializeApp(config);
+          try {
+            getAnalytics(app);
+          } catch (analyticsErr) {
+            // Analytics opcional
           }
-          currentUser = auth.currentUser;
-          window.firebaseSyncState.userId = currentUser?.uid || '';
-        } catch (authErr) {
-          currentUser = null;
-          window.firebaseSyncState.userId = 'Acesso publico (sem login anonimo)';
-        }
+          auth = getAuth(app);
+          try {
+            db = getFirestore(app);
+            if (!db) {
+              db = initializeFirestore(app, { experimentalForceLongPolling: true });
+            }
+          } catch (fsInitErr) {
+            db = getFirestore(app);
+          }
 
-        await loadInitialRemoteSnapshot();
-        attachFirestoreListeners();
-      } catch (err) {
-        updateSyncUi(false, 'Erro ao iniciar Firebase', formatFirestoreErrorHelp(err));
-      }
+          try {
+            if (initialAuthToken) {
+              await signInWithCustomToken(auth, initialAuthToken);
+            } else {
+              await signInAnonymously(auth);
+            }
+            currentUser = auth.currentUser;
+            window.firebaseSyncState.userId = currentUser?.uid || '';
+          } catch (authErr) {
+            currentUser = null;
+            window.firebaseSyncState.userId = 'Acesso publico (sem login anonimo)';
+          }
+
+          isFirebaseInitialized = true;
+          await loadInitialRemoteSnapshot();
+          attachFirestoreListeners();
+        } catch (err) {
+          isFirebaseInitialized = false;
+          updateSyncUi(false, 'Erro ao iniciar Firebase', formatFirestoreErrorHelp(err));
+        } finally {
+          firebaseInitPromise = null;
+        }
+      })();
+
+      return firebaseInitPromise;
     }
 
     window.initFirebaseRealtimeSync = initFirebaseRealtimeSync;
-    initFirebaseRealtimeSync();
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => {
+        initFirebaseRealtimeSync();
+      }, { once: true });
+    } else {
+      initFirebaseRealtimeSync();
+    }
   </script>
 </body>
 </html>
