@@ -278,14 +278,14 @@
 
   <main id="top" class="flex-1">
     <!-- Carrossel principal -->
-    <section class="relative w-full aspect-[1600/560] min-h-[125px] max-h-[460px] overflow-hidden bg-surface border-b border-neutral-800/80">
-      <div id="hero-slides-container" class="relative w-full h-full"></div>
+  <section class="relative w-full aspect-[1600/560] min-h-[125px] max-h-[460px] overflow-hidden bg-surface border-b border-neutral-800/80">
+    <div id="hero-slides-container" class="relative w-full h-full"></div>
 
-      <div
-        id="hero-dots"
-        class="absolute bottom-2.5 sm:bottom-4 right-3 sm:right-8 z-20 flex items-center gap-1.5 sm:gap-2"
-      ></div>
-    </section>
+    <div
+      id="hero-dots"
+      class="absolute bottom-2.5 sm:bottom-4 right-3 sm:right-8 z-20 flex items-center gap-1.5 sm:gap-2"
+    ></div>
+  </section>
 
     <!-- Catálogo de produtos -->
     <section id="catalogo" class="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
@@ -1685,14 +1685,14 @@
         id: 'slide-1',
         title: 'DROP URBANO ADR.MODAS',
         subtitle: 'Pecas selecionadas com 10% OFF no PIX e entrega rapida.',
-        image: 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?auto=format&fit=crop&w=1400&q=80',
+        image: 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?auto=format&fit=crop&w=1920&q=90',
         category: 'lancamentos'
       },
       {
         id: 'slide-2',
         title: 'ALFAIATARIA & STREETWEAR',
         subtitle: 'Conforto e presenca em Petrolina-PE e Juazeiro-BA.',
-        image: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1400&q=80',
+        image: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1920&q=90',
         category: 'calcas'
       }
     ];
@@ -2299,7 +2299,8 @@
               src="${escapeHtml(s.image)}"
               alt="${escapeHtml(s.title)}"
               class="w-full h-full object-cover object-center"
-              onerror="this.src='https://placehold.co/1600x560/121510/FFFFFF?text=ADR.MODAS'"
+              style="image-rendering: -webkit-optimize-contrast; transform: translateZ(0);"
+              onerror="this.src='https://placehold.co/1920x720/121510/FFFFFF?text=ADR.MODAS'"
             />
           </div>
         `;
@@ -2632,18 +2633,18 @@
               </div>
             </div>
 
-            <div class="px-2.5 sm:px-4 pb-2.5 sm:pb-4 pt-1 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-1.5 sm:gap-2">
+            <div class="px-2 sm:px-4 pb-2 sm:pb-4 pt-0.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-1 sm:gap-2">
               <button
                 type="button"
                 onclick="event.stopPropagation(); quickAddToCart('${escapeHtml(prod.id)}')"
-                class="btn-add-no-zoom w-full sm:w-auto px-2 py-1.5 sm:py-2 sm:px-2.5 rounded-lg sm:rounded-xl bg-surfaceAlt hover:bg-neutral-700 border border-neutral-700 text-[10px] sm:text-[11px] leading-tight font-bold text-white cursor-pointer shrink-0 text-center"
+                class="btn-add-no-zoom w-full sm:w-auto px-1.5 py-1 sm:py-2 sm:px-2.5 rounded-md sm:rounded-xl bg-surfaceAlt hover:bg-neutral-700 border border-neutral-700 text-[9px] sm:text-[11px] leading-none sm:leading-tight font-bold text-white cursor-pointer shrink-0 text-center"
               >
                 + Sacola
               </button>
               <button
                 type="button"
                 onclick="event.stopPropagation(); buyNowToCheckout('${escapeHtml(prod.id)}')"
-                class="btn-add-no-zoom w-full sm:w-auto px-2 py-1.5 sm:py-2 sm:px-3 rounded-lg sm:rounded-xl bg-volt text-base text-[10px] sm:text-[11px] leading-tight font-extrabold uppercase tracking-tight sm:tracking-normal hover:brightness-105 cursor-pointer shrink-0 text-center"
+                class="btn-add-no-zoom w-full sm:w-auto px-1.5 py-1 sm:py-2 sm:px-3 rounded-md sm:rounded-xl bg-volt text-base text-[9px] sm:text-[11px] leading-none sm:leading-tight font-extrabold uppercase tracking-tight sm:tracking-normal hover:brightness-105 cursor-pointer shrink-0 text-center"
               >
                 COMPRAR AGORA
               </button>
@@ -4163,9 +4164,9 @@
         (dataUrl) => {
           const imgInput = document.getElementById('new-slide-image');
           if (imgInput) imgInput.value = dataUrl;
-          showToast('Imagem do slide carregada!');
+          showToast('Imagem do slide carregada em alta qualidade!');
         },
-        { maxSide: 1080, quality: 0.74, keepOriginalIfSmall: false }
+        { maxSide: 1600, quality: 0.88, keepOriginalIfSmall: true }
       );
     }
 
@@ -4538,7 +4539,7 @@
       const list = Array.isArray(slides) ? slides : [];
       const cleanSlides = [];
       for (const s of list.slice(0, 6)) {
-        const sImg = await shrinkImageForFirestore(String(s.image || ''), 920, 0.66);
+        const sImg = await shrinkImageForFirestore(String(s.image || ''), 1440, 0.84);
         cleanSlides.push({
           id: String(s.id || `slide-${Date.now()}`),
           title: String(s.title || ''),
