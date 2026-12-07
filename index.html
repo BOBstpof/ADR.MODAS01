@@ -301,7 +301,7 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-xs">
         <div class="space-y-3">
           <div class="flex items-center gap-2.5">
-            <span class="w-8 h-8 rounded-xl bg-volt text-base flex items-center justify-center font-display font-bold text-xs tracking-tighter">
+            <span id="footer-logo-mark" class="w-8 h-8 rounded-xl bg-volt text-base flex items-center justify-center font-display font-bold text-xs tracking-tighter overflow-hidden shrink-0">
               ADR
             </span>
             <span class="font-display font-bold text-base text-white">
@@ -659,7 +659,7 @@
       <div class="px-5 py-4 border-b border-neutral-800 flex items-center justify-between">
         <div>
           <h3 class="font-display font-bold text-base sm:text-lg text-white">Finalizar Pedido — ADR.MODAS</h3>
-          <p class="text-xs text-neutral-400">Resumo com valor do produto, desconto PIX, frete e total</p>
+          <p class="text-xs text-neutral-400">Resumo com valor do produto, desconto PIX, frete calculado por CEP e total</p>
         </div>
         <button
           type="button"
@@ -676,7 +676,7 @@
           <div id="checkout-items-summary" class="space-y-2.5 border-b border-neutral-800 pb-3"></div>
           <div class="space-y-1.5 text-xs">
             <div class="flex items-center justify-between text-neutral-400">
-              <span>Valor dos produtos</span>
+              <span>Produtos</span>
               <span id="checkout-original-subtotal-label" class="font-semibold text-neutral-200">R$ 0,00</span>
             </div>
             <div class="flex items-center justify-between text-volt">
@@ -688,11 +688,36 @@
               <span id="checkout-subtotal-label" class="font-semibold text-white">R$ 0,00</span>
             </div>
             <div class="flex items-center justify-between text-neutral-400">
-              <span>Frete</span>
-              <span id="checkout-shipping-label" class="font-semibold text-volt">Aguardando CEP</span>
+              <span>CEP de entrega</span>
+              <span id="checkout-summary-cep-label" class="font-semibold text-neutral-200">--</span>
+            </div>
+            <div class="flex items-center justify-between text-neutral-400">
+              <span>Distancia da loja</span>
+              <span id="checkout-distance-label" class="font-semibold text-neutral-200">--</span>
+            </div>
+            <div class="flex items-center justify-between text-neutral-400">
+              <span>Taxa de entrega</span>
+              <span id="checkout-shipping-label" class="font-semibold text-volt">Digite seu CEP</span>
+            </div>
+            <p id="checkout-shipping-detail" class="text-[11px] text-neutral-400 hidden"></p>
+            <div id="checkout-route-retry-box" class="hidden pt-1 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onclick="retryCepCalculation()"
+                class="px-2.5 py-1 rounded-lg bg-surfaceAlt hover:bg-neutral-700 border border-neutral-700 text-[11px] font-bold text-white cursor-pointer"
+              >
+                Tentar calcular novamente
+              </button>
+              <button
+                type="button"
+                onclick="contactStoreAboutShipping()"
+                class="px-2.5 py-1 rounded-lg bg-[#25D366]/20 hover:bg-[#25D366]/30 border border-[#25D366]/40 text-[11px] font-bold text-[#25D366] cursor-pointer"
+              >
+                Falar com a loja
+              </button>
             </div>
             <div class="flex items-center justify-between text-sm font-extrabold text-white pt-2 border-t border-neutral-800">
-              <span>Total</span>
+              <span>TOTAL DO PEDIDO</span>
               <span id="checkout-total-label" class="text-volt">R$ 0,00</span>
             </div>
           </div>
@@ -747,7 +772,7 @@
           <div id="delivery-address-fields" class="space-y-3 p-3.5 rounded-xl bg-base border border-neutral-800">
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label class="block text-[11px] text-neutral-400 mb-1">CEP *</label>
+                <label class="block text-[11px] text-neutral-400 mb-1">CEP de entrega *</label>
                 <input
                   id="checkout-cep"
                   type="text"
@@ -763,7 +788,6 @@
                   id="checkout-city"
                   type="text"
                   placeholder="Cidade"
-                  oninput="recalculateShippingFromCurrentInputs()"
                   class="w-full px-3 py-2 rounded-xl bg-surface border border-neutral-700 focus:border-volt focus:outline-none text-xs sm:text-sm text-white"
                 />
               </div>
@@ -774,7 +798,6 @@
                   type="text"
                   maxlength="2"
                   placeholder="UF"
-                  oninput="recalculateShippingFromCurrentInputs()"
                   class="w-full px-3 py-2 rounded-xl bg-surface border border-neutral-700 focus:border-volt focus:outline-none text-xs sm:text-sm text-white uppercase"
                 />
               </div>
@@ -787,7 +810,6 @@
                   id="checkout-neighborhood"
                   type="text"
                   placeholder="Seu bairro"
-                  oninput="recalculateShippingFromCurrentInputs()"
                   class="w-full px-3 py-2 rounded-xl bg-surface border border-neutral-700 focus:border-volt focus:outline-none text-xs sm:text-sm text-white"
                 />
               </div>
@@ -809,6 +831,7 @@
                   id="checkout-number"
                   type="text"
                   placeholder="Nº"
+                  onblur="triggerRouteRecalcWithNumber()"
                   class="w-full px-3 py-2 rounded-xl bg-surface border border-neutral-700 focus:border-volt focus:outline-none text-xs sm:text-sm text-white"
                 />
               </div>
@@ -821,6 +844,22 @@
                   class="w-full px-3 py-2 rounded-xl bg-surface border border-neutral-700 focus:border-volt focus:outline-none text-xs sm:text-sm text-white"
                 />
               </div>
+            </div>
+
+            <div id="checkout-route-status-card" class="p-3 rounded-xl bg-surface border border-neutral-800 space-y-1 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-neutral-400">Distancia da loja:</span>
+                <span id="checkout-inline-distance" class="font-bold text-white">Informe o CEP de entrega</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-neutral-400">Taxa de entrega:</span>
+                <span id="checkout-inline-fee" class="font-extrabold text-volt">--</span>
+              </div>
+              <p id="checkout-inline-route-msg" class="text-[11px] text-neutral-400 hidden"></p>
+              <details id="checkout-route-diagnostics-details" class="hidden pt-1.5 border-t border-neutral-800/80 text-[11px] text-neutral-400">
+                <summary class="cursor-pointer text-neutral-300 font-semibold select-none">Conferencia da rota calculada</summary>
+                <div id="checkout-route-diagnostics-body" class="mt-1.5 space-y-0.5 font-mono text-[10px] text-neutral-300"></div>
+              </details>
             </div>
           </div>
 
@@ -860,6 +899,10 @@
           </div>
 
           <div class="p-4 rounded-xl bg-base border border-volt/60 space-y-3">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-neutral-400">Forma de pagamento:</span>
+              <span class="px-2 py-0.5 rounded bg-volt/20 text-volt font-extrabold uppercase">PIX</span>
+            </div>
             <div class="flex items-center justify-between text-xs">
               <span class="text-neutral-400">Valor total a pagar no PIX:</span>
               <span id="pix-step-total-value" class="text-base font-extrabold text-volt">R$ 0,00</span>
@@ -917,14 +960,16 @@
         <h3 class="font-display font-bold text-base text-white">Acesso Administrador</h3>
         <button type="button" onclick="closeAdminLoginModal()" class="text-neutral-400 hover:text-white cursor-pointer">✕</button>
       </div>
-      <form onsubmit="handleAdminLogin(event)" class="space-y-3">
+      <form onsubmit="handleAdminLogin(event)" autocomplete="off" class="space-y-3">
         <div>
           <label class="block text-xs text-neutral-400 mb-1">Senha do painel</label>
           <input
             id="admin-password-input"
             type="password"
+            name="admin_secret_pass"
+            autocomplete="new-password"
             required
-            placeholder="Digite a senha (adr2026)"
+            placeholder="Digite a senha"
             class="w-full px-3 py-2 rounded-xl bg-base border border-neutral-700 focus:border-volt focus:outline-none text-sm text-white"
           />
           <p id="admin-login-error" class="text-xs text-red-400 mt-1 hidden">Senha incorreta.</p>
@@ -945,7 +990,7 @@
       <div class="px-5 py-4 border-b border-neutral-800 flex items-center justify-between gap-3">
         <div>
           <h2 class="font-display font-bold text-lg text-white">Painel Administrativo — ADR.MODAS</h2>
-          <p class="text-xs text-neutral-400">Edite pecas, desconto PIX, cores, tamanhos, slides, PIX e WhatsApp</p>
+          <p class="text-xs text-neutral-400">Edite pecas, desconto PIX, cores, tamanhos, slides, frete por CEP, PIX e WhatsApp</p>
         </div>
         <div class="flex items-center gap-2">
           <button
@@ -989,7 +1034,7 @@
             onclick="switchAdminTab('shipping')"
             class="px-3.5 py-2 rounded-xl text-xs font-bold bg-surfaceAlt text-neutral-300 border border-neutral-700 cursor-pointer"
           >
-            Tema, PIX e WhatsApp
+            Tema, Fretes, PIX e WhatsApp
           </button>
         </div>
 
@@ -1014,7 +1059,6 @@
                   </label>
                 </div>
 
-                <!-- Quadrado de cores prontas + quadrado menor com paleta livre e HEX -->
                 <div class="space-y-1.5">
                   <span class="block text-[10px] font-bold uppercase tracking-wider text-neutral-400">Cores Prontas (clique) ou Seletor Personalizado (Paleta + HEX):</span>
                   <div class="flex flex-wrap items-start gap-2.5">
@@ -1086,27 +1130,179 @@
         </div>
 
         <div id="admin-tab-shipping" class="hidden space-y-4">
+          <!-- Logo e Tema da Loja -->
           <div class="p-4 rounded-xl bg-base border border-neutral-800 space-y-3">
-            <h3 class="font-display font-bold text-sm text-white">Tema da Loja</h3>
+            <h3 class="font-display font-bold text-sm text-white">Logo e Tema da Loja</h3>
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-xl bg-surface border border-neutral-800">
+              <div class="flex items-center gap-3 shrink-0">
+                <span id="admin-logo-preview" class="w-12 h-12 rounded-xl bg-volt text-base flex items-center justify-center font-display font-bold text-sm tracking-tighter overflow-hidden border border-neutral-700">
+                  ADR
+                </span>
+                <div class="space-y-1.5">
+                  <span class="block text-[11px] font-bold text-white">Logo da Loja</span>
+                  <div class="flex flex-wrap gap-1.5">
+                    <label class="px-3 py-1.5 rounded-xl bg-volt text-base text-[11px] font-extrabold cursor-pointer hover:brightness-105">
+                      <span>Escolher Foto</span>
+                      <input type="file" accept="image/*" onchange="handleStoreLogoDevicePhoto(event)" class="hidden" />
+                    </label>
+                    <button
+                      type="button"
+                      onclick="resetStoreLogo()"
+                      class="px-2.5 py-1.5 rounded-xl bg-surfaceAlt hover:bg-neutral-700 border border-neutral-700 text-[11px] font-bold text-neutral-300 cursor-pointer"
+                    >
+                      Padrao ADR
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="flex-1 min-w-0 space-y-1.5">
+                <label class="block text-[10px] text-neutral-400">Ou cole o link (URL) da logo e clique em salvar</label>
+                <div class="flex gap-2">
+                  <input
+                    id="admin-store-logo-input"
+                    type="text"
+                    oninput="previewStoreLogoUrl(this.value)"
+                    placeholder="https://... (link da logo)"
+                    class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-base border border-neutral-700 text-xs text-white"
+                  />
+                  <button
+                    type="button"
+                    onclick="saveStoreLogoConfig()"
+                    class="px-3.5 py-2 rounded-xl bg-volt text-base text-xs font-extrabold uppercase cursor-pointer shrink-0"
+                  >
+                    Salvar Logo
+                  </button>
+                </div>
+              </div>
+            </div>
             <div class="flex gap-2">
               <button type="button" onclick="applyTheme('neon')" class="px-4 py-2 rounded-xl bg-[#39FF14] text-[#0A0C09] text-xs font-extrabold cursor-pointer">Verde Neon</button>
               <button type="button" onclick="applyTheme('gold')" class="px-4 py-2 rounded-xl bg-[#FFD700] text-[#120E06] text-xs font-extrabold cursor-pointer">Ouro Brilhante</button>
             </div>
           </div>
 
+          <!-- Cálculo de Frete por CEP da Loja até a Casa do Cliente -->
           <div class="p-4 rounded-xl bg-base border border-neutral-800 space-y-3">
-            <h3 class="font-display font-bold text-sm text-white">Chave PIX e WhatsApp</h3>
-            <form onsubmit="handleSavePixAndWhatsapp(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <input id="admin-store-pix-key-input" type="text" placeholder="Chave PIX" class="px-3 py-2 rounded-xl bg-surface border border-neutral-700 text-xs sm:text-sm text-white" />
-              <input id="admin-store-pix-holder-input" type="text" placeholder="Titular do PIX" class="px-3 py-2 rounded-xl bg-surface border border-neutral-700 text-xs sm:text-sm text-white" />
-              <input id="admin-store-whatsapp-input" type="text" placeholder="WhatsApp (ex: 5587999999999)" class="px-3 py-2 rounded-xl bg-surface border border-neutral-700 text-xs sm:text-sm text-white" />
-              <button type="submit" class="sm:col-span-3 py-2 px-4 rounded-xl bg-volt text-base text-xs font-extrabold uppercase cursor-pointer">Salvar PIX e WhatsApp</button>
+            <div>
+              <h3 class="font-display font-bold text-sm text-white">CEP de Origem da Loja &amp; Tabela Oficial de Entrega</h3>
+              <p class="text-[11px] text-neutral-400">Cadastre o CEP da loja. O checkout calcula a distancia real por rota de carro ate o CEP do cliente e aplica a tabela oficial (0-1 km R$ 6,00 ate 27 km R$ 43,00 + R$ 2,00/km extra).</p>
+            </div>
+            <form onsubmit="handleSaveShippingConfig(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+              <div class="sm:col-span-5">
+                <label class="block text-[11px] text-neutral-400 mb-1">CEP de Origem da Loja *</label>
+                <input
+                  id="admin-store-cep-input"
+                  type="text"
+                  maxlength="9"
+                  required
+                  oninput="formatCepField(this)"
+                  placeholder="56300-000"
+                  class="w-full px-3 py-2 rounded-xl bg-surface border border-neutral-700 text-xs sm:text-sm text-white"
+                />
+              </div>
+              <div class="sm:col-span-7">
+                <button type="submit" class="w-full sm:w-auto py-2.5 px-5 rounded-xl bg-volt text-base text-xs font-extrabold uppercase cursor-pointer">
+                  Salvar CEP da Loja
+                </button>
+              </div>
+              <div class="sm:col-span-12">
+                <span id="admin-store-cep-city-label" class="text-[11px] text-volt font-semibold"></span>
+              </div>
             </form>
+          </div>
+
+          <!-- Opções de Pagamento (PIX) e WhatsApp de Redirecionamento -->
+          <div class="p-4 rounded-xl bg-base border border-neutral-800 space-y-3">
+            <div>
+              <h3 class="font-display font-bold text-sm text-white">Pagamento PIX &amp; Numero do WhatsApp da Loja</h3>
+              <p class="text-[11px] text-neutral-400">Cadastre a chave PIX exibida no checkout e o numero do WhatsApp que recebera os pedidos.</p>
+            </div>
+            <form onsubmit="handleSavePixAndWhatsapp(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] text-neutral-400 mb-1">Chave PIX da Loja *</label>
+                <input
+                  id="admin-store-pix-key-input"
+                  type="text"
+                  placeholder="CPF, CNPJ, E-mail ou Celular"
+                  class="w-full px-3 py-2 rounded-xl bg-surface border border-neutral-700 text-xs sm:text-sm text-white"
+                />
+              </div>
+              <div>
+                <label class="block text-[11px] text-neutral-400 mb-1">Nome do Titular do PIX</label>
+                <input
+                  id="admin-store-pix-holder-input"
+                  type="text"
+                  placeholder="Nome que aparece no banco"
+                  class="w-full px-3 py-2 rounded-xl bg-surface border border-neutral-700 text-xs sm:text-sm text-white"
+                />
+              </div>
+              <div>
+                <label class="block text-[11px] text-neutral-400 mb-1">WhatsApp da Loja (com DDD) *</label>
+                <input
+                  id="admin-store-whatsapp-input"
+                  type="tel"
+                  required
+                  placeholder="5587999999999"
+                  class="w-full px-3 py-2 rounded-xl bg-surface border border-neutral-700 text-xs sm:text-sm text-white"
+                />
+              </div>
+              <div class="sm:col-span-3 flex flex-wrap items-center justify-between gap-2 pt-1">
+                <span class="text-[11px] text-neutral-400">Forma de pagamento ativa: <strong class="text-volt">PIX (Copia e Cola)</strong></span>
+                <button type="submit" class="py-2 px-4 rounded-xl bg-volt text-base text-xs font-extrabold uppercase cursor-pointer">
+                  Salvar PIX e WhatsApp
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Sincronização Firebase (Computador -> Celulares dos Clientes) -->
+          <div class="p-4 rounded-xl bg-base border border-volt/40 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-display font-bold text-sm text-white">Sincronizacao na Nuvem (Firebase)</h3>
+                <p class="text-[11px] text-neutral-400">Tudo que voce editar no computador aparece automaticamente no celular dos clientes.</p>
+              </div>
+              <span id="firebase-status-badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-neutral-800 text-neutral-300 border border-neutral-700">
+                Verificando conexao...
+              </span>
+            </div>
+
+            <div class="space-y-2">
+              <label class="block text-[11px] text-neutral-400">Configuracao do Firebase (cole seu <code class="text-volt">firebaseConfig</code> aqui se ainda nao conectou)</label>
+              <textarea
+                id="admin-firebase-config-input"
+                rows="4"
+                placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "...", "storageBucket": "...", "messagingSenderId": "...", "appId": "..."}'
+                class="w-full px-3 py-2 rounded-xl bg-surface border border-neutral-700 text-xs font-mono text-white"
+              ></textarea>
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onclick="saveFirebaseConfigFromAdmin()"
+                  class="px-3.5 py-2 rounded-xl bg-volt text-base text-xs font-extrabold uppercase cursor-pointer"
+                >
+                  Conectar Firebase
+                </button>
+                <button
+                  type="button"
+                  onclick="forceSyncAllToCloud(true)"
+                  class="px-3.5 py-2 rounded-xl bg-surfaceAlt hover:bg-neutral-700 border border-neutral-700 text-xs font-bold text-white cursor-pointer"
+                >
+                  Enviar Tudo Agora para os Clientes
+                </button>
+              </div>
+              <p id="firebase-error-detail" class="text-[11px] text-red-400 hidden"></p>
+            </div>
           </div>
         </div>
       </div>
     </div>
   </div>
+
+  <!-- Firebase SDK (Compat) para sincronizacao em tempo real entre computador e clientes -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
   <script>
     const STORAGE_KEYS = {
@@ -1117,52 +1313,64 @@
       cart: 'adr_modas_cart_v3',
       storeWhatsapp: 'adr_modas_whatsapp_v3',
       storePixKey: 'adr_modas_pix_key_v3',
-      storePixHolder: 'adr_modas_pix_holder_v3'
+      storePixHolder: 'adr_modas_pix_holder_v3',
+      storeCep: 'adr_modas_store_cep_v3',
+      storeLogo: 'adr_modas_store_logo_v3',
+      shippingConfig: 'adr_modas_shipping_cfg_v3',
+      firebaseConfig: 'adr_modas_firebase_cfg_v3'
+    };
+
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "",
+      authDomain: "adrmodas.firebaseapp.com",
+      projectId: "adrmodas",
+      storageBucket: "adrmodas.appspot.com",
+      messagingSenderId: "",
+      appId: ""
     };
 
     const DEFAULT_CATEGORIES = [
       { id: 'lancamentos', name: 'Lancamentos' },
       { id: 'camisetas', name: 'Camisetas' },
-      { id: 'calcas', name: 'Calcas' },
-      { id: 'jaquetas', name: 'Jaquetas' }
+      { id: 'calcas', name: 'Calcas' }
     ];
 
     const DEFAULT_PRODUCTS = [
       {
         id: 'prod-1',
-        name: 'Camiseta Oversized Heavy ADR',
+        name: 'Camiseta Oversized Heavyweight',
         category: 'camisetas',
-        price: 119.90,
+        price: 129.90,
+        offerText: '10% OFF PIX',
         pixDiscountEnabled: true,
         pixDiscountPercent: 10,
-        offerText: '10% OFF PIX',
         sizes: ['P', 'M', 'G', 'GG'],
-        colors: ['Branco', 'Preto'],
+        colors: ['Preto', 'Branco'],
         colorVariants: [
+          {
+            name: 'Preto',
+            hex: '#141414',
+            image: 'https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?auto=format&fit=crop&w=900&q=85',
+            sizes: ['P', 'M', 'G', 'GG']
+          },
           {
             name: 'Branco',
             hex: '#FFFFFF',
             image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=900&q=85',
             sizes: ['P', 'M', 'G']
-          },
-          {
-            name: 'Preto',
-            hex: '#141414',
-            image: 'https://images.unsplash.com/photo-1503341504253-dff4815485f1?auto=format&fit=crop&w=900&q=85',
-            sizes: ['M', 'G', 'GG']
           }
         ],
-        image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=900&q=85',
-        description: 'Malha encorpada 100% algodao fio 30.1 penteado com modelagem streetwear.'
+        image: 'https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?auto=format&fit=crop&w=900&q=85',
+        description: 'Malha encorpada 100% algodao com gola canelada alta e caimento oversized.'
       },
       {
         id: 'prod-2',
         name: 'Calca Cargo Alfaiataria Street',
         category: 'calcas',
-        price: 189.90,
+        price: 239.90,
+        offerText: '10% OFF PIX',
         pixDiscountEnabled: true,
         pixDiscountPercent: 10,
-        offerText: 'LANCAMENTO',
         sizes: ['38', '40', '42', '44'],
         colors: ['Preto', 'Bege / Areia'],
         colorVariants: [
@@ -1170,13 +1378,13 @@
             name: 'Preto',
             hex: '#141414',
             image: 'https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=format&fit=crop&w=900&q=85',
-            sizes: ['38', '40', '42']
+            sizes: ['38', '40', '42', '44']
           },
           {
             name: 'Bege / Areia',
             hex: '#D6C7B2',
             image: 'https://images.unsplash.com/photo-1473966968600-fa801b869a1a?auto=format&fit=crop&w=900&q=85',
-            sizes: ['40', '42', '44']
+            sizes: ['38', '40', '42']
           }
         ],
         image: 'https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=format&fit=crop&w=900&q=85',
@@ -1225,6 +1433,57 @@
       }
     ];
 
+    let firebaseDb = null;
+    let firebaseReady = false;
+    let isApplyingCloudSnapshot = false;
+    let cloudSyncDebounceTimer = null;
+
+    let activeCategory = 'all';
+    let currentSlideIndex = 0;
+    let heroTimer = null;
+    let isAdminLoggedIn = false;
+    let selectedCardColor = {};
+    let deliveryMode = 'delivery';
+    let shippingFee = 0;
+    let shippingDistanceKm = null;
+    let shippingCalcStatus = 'idle';
+    let shippingDetailText = '';
+    let lastCepLookup = null;
+    let cepLookupRequestId = 0;
+    let pendingOrder = null;
+    let newProdVariants = [];
+    let quickEditState = {
+      colorVariants: [],
+      pendingVariantImage: '',
+      pixDiscountEnabled: false,
+      pixDiscountPercent: 10,
+      sizes: ['P', 'M', 'G'],
+      sizeColorsMap: {}
+    };
+    let toastTimer = null;
+
+    let currentTheme = safeLoad(STORAGE_KEYS.theme, 'neon');
+    let categories = safeLoad(STORAGE_KEYS.categories, DEFAULT_CATEGORIES);
+    let products = safeLoad(STORAGE_KEYS.products, DEFAULT_PRODUCTS);
+    let slides = safeLoad(STORAGE_KEYS.slides, DEFAULT_SLIDES);
+    let cart = safeLoad(STORAGE_KEYS.cart, []);
+    let storeWhatsapp = safeLoad(STORAGE_KEYS.storeWhatsapp, '5587999999999');
+    let storePixKey = safeLoad(STORAGE_KEYS.storePixKey, '');
+    let storePixHolder = safeLoad(STORAGE_KEYS.storePixHolder, 'ADR.MODAS');
+    let storeCep = safeLoad(STORAGE_KEYS.storeCep, '56300-000');
+    let storeLogo = safeLoad(STORAGE_KEYS.storeLogo, '');
+    let shippingConfig = safeLoad(STORAGE_KEYS.shippingConfig, {
+      storeCity: 'Petrolina',
+      storeState: 'PE',
+      storeCoords: null,
+      storeCoordsCep: ''
+    });
+
+    if (!Array.isArray(categories) || !categories.length) categories = [...DEFAULT_CATEGORIES];
+    if (!Array.isArray(products)) products = [...DEFAULT_PRODUCTS];
+    if (!Array.isArray(slides) || !slides.length) slides = [...DEFAULT_SLIDES];
+    if (!Array.isArray(cart)) cart = [];
+
     function safeLoad(key, fallback) {
       try {
         const raw = localStorage.getItem(key);
@@ -1240,6 +1499,18 @@
       try {
         localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
       } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-notification');
+      const txt = document.getElementById('toast-message');
+      if (!box || !txt) return;
+      txt.textContent = String(msg || '');
+      box.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 3000);
     }
 
     function escapeHtml(val) {
@@ -1263,69 +1534,451 @@
       return (Number(num) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     }
 
+    function formatKmBR(km) {
+      const n = Number(km);
+      if (Number.isNaN(n)) return '--';
+      const formatted = n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      return `${formatted} km`;
+    }
+
+    function haversineKm(a, b) {
+      if (!a || !b) return Infinity;
+      const toRad = (deg) => (Number(deg) * Math.PI) / 180;
+      const R = 6371;
+      const dLat = toRad(b.lat - a.lat);
+      const dLon = toRad(b.lon - a.lon);
+      const lat1 = toRad(a.lat);
+      const lat2 = toRad(b.lat);
+      const sinDLat = Math.sin(dLat / 2);
+      const sinDLon = Math.sin(dLon / 2);
+      const h = sinDLat * sinDLat + Math.cos(lat1) * Math.cos(lat2) * sinDLon * sinDLon;
+      return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+    }
+
+    function formatCepField(input) {
+      if (!input) return;
+      const digits = String(input.value || '').replace(/\D/g, '').slice(0, 8);
+      input.value = digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
+    }
+
     function getProductPixDiscountPercent(prod) {
       if (!prod || prod.pixDiscountEnabled === false) return 0;
       const pct = Number(prod.pixDiscountPercent);
-      if (!Number.isNaN(pct) && pct > 0) return Math.min(95, Math.max(0, pct));
-      return prod.pixDiscountEnabled === true ? 10 : 0;
+      return Number.isFinite(pct) && pct > 0 ? Math.min(95, pct) : 0;
     }
 
-    function getPixPrice(price, pct) {
+    function getPixPrice(price, discountPct) {
       const base = Number(price) || 0;
-      const p = Math.min(95, Math.max(0, Number(pct) || 0));
-      return Math.round(base * (1 - p / 100) * 100) / 100;
+      const pct = Number(discountPct) || 0;
+      if (pct <= 0) return Math.round(base * 100) / 100;
+      return Math.round(base * (1 - pct / 100) * 100) / 100;
     }
 
-    let currentTheme = localStorage.getItem(STORAGE_KEYS.theme) || 'neon';
-    let categories = safeLoad(STORAGE_KEYS.categories, [...DEFAULT_CATEGORIES]);
-    let products = safeLoad(STORAGE_KEYS.products, [...DEFAULT_PRODUCTS]);
-    let slides = safeLoad(STORAGE_KEYS.slides, [...DEFAULT_SLIDES]);
-    let cart = safeLoad(STORAGE_KEYS.cart, []);
-    let storeWhatsapp = localStorage.getItem(STORAGE_KEYS.storeWhatsapp) || '5587999999999';
-    let storePixKey = localStorage.getItem(STORAGE_KEYS.storePixKey) || '';
-    let storePixHolder = localStorage.getItem(STORAGE_KEYS.storePixHolder) || '';
+    function renderStoreLogo(overrideUrl) {
+      const logoUrl = overrideUrl !== undefined ? String(overrideUrl || '').trim() : String(storeLogo || '').trim();
+      const targets = ['brand-logo-mark', 'footer-logo-mark', 'admin-logo-preview'];
+      targets.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (logoUrl) {
+          el.innerHTML = `<img src="${escapeHtml(logoUrl)}" alt="ADR.MODAS" class="w-full h-full object-cover" onerror="this.parentElement.textContent='ADR'" />`;
+        } else {
+          el.textContent = 'ADR';
+        }
+      });
+    }
 
-    if (!Array.isArray(categories) || !categories.length) categories = [...DEFAULT_CATEGORIES];
-    if (!Array.isArray(products) || !products.length) products = [...DEFAULT_PRODUCTS];
-    if (!Array.isArray(slides) || !slides.length) slides = [...DEFAULT_SLIDES];
-    if (!Array.isArray(cart)) cart = [];
+    function convertDistanceToKm(rawDistance, unit = 'metros') {
+      const numericValue = typeof rawDistance === 'number'
+        ? rawDistance
+        : Number(String(rawDistance ?? '').trim().replace(',', '.'));
+      if (Number.isNaN(numericValue) || numericValue < 0) return null;
 
-    let activeCategory = 'all';
-    let currentSlideIndex = 0;
-    let heroTimer = null;
-    let isAdminLoggedIn = false;
-    let deliveryMode = 'delivery';
-    let shippingFee = 12.00;
-    let pendingOrder = null;
-    const selectedCardColor = {};
+      const normalizedUnit = normalizeText(unit);
+      const kmValue = (normalizedUnit === 'km' || normalizedUnit === 'quilometros' || normalizedUnit === 'kilometers')
+        ? numericValue
+        : (numericValue / 1000);
 
-    let quickEditState = {
-      colorVariants: [],
-      pendingVariantImage: '',
-      pixDiscountEnabled: true,
-      pixDiscountPercent: 10,
-      sizes: [],
-      sizeColorsMap: {}
-    };
+      return Math.round(kmValue * 100) / 100;
+    }
 
-    let newProdVariants = [];
-    let toastTimer = null;
+    function calculateDeliveryFeeByDistanceKm(km) {
+      const d = Number(km);
+      if (Number.isNaN(d) || d < 0) return null;
+      const roundedKm = Math.round(d * 10) / 10;
+      if (roundedKm <= 1.0) return 6.00;
+      if (roundedKm <= 2.0) return 7.00;
+      if (roundedKm <= 3.0) return 8.00;
+      if (roundedKm <= 4.0) return 9.00;
+      if (roundedKm <= 5.0) return 10.00;
+      if (roundedKm <= 6.0) return 11.00;
+      if (roundedKm <= 7.0) return 12.00;
+      if (roundedKm <= 8.0) return 13.00;
+      if (roundedKm <= 9.0) return 14.00;
+      if (roundedKm <= 9.9) return 15.00;
+      if (roundedKm <= 10.0) return 16.00;
+      if (roundedKm <= 11.0) return 17.00;
+      if (roundedKm <= 12.0) return 18.00;
+      if (roundedKm <= 13.0) return 19.00;
+      if (roundedKm <= 14.0) return 23.50;
+      if (roundedKm <= 15.0) return 25.00;
+      if (roundedKm <= 16.0) return 26.50;
+      if (roundedKm <= 17.0) return 28.00;
+      if (roundedKm <= 18.0) return 29.50;
+      if (roundedKm <= 19.0) return 31.00;
+      if (roundedKm <= 20.0) return 32.50;
+      if (roundedKm <= 21.0) return 34.00;
+      if (roundedKm <= 22.0) return 35.50;
+      if (roundedKm <= 23.0) return 37.00;
+      if (roundedKm <= 24.0) return 38.50;
+      if (roundedKm <= 25.0) return 40.00;
+      if (roundedKm <= 26.0) return 41.50;
+      if (roundedKm <= 27.0) return 43.00;
+      const extraKm = Math.ceil(roundedKm - 27.0);
+      return Math.round((43.00 + extraKm * 2.00) * 100) / 100;
+    }
 
-    function showToast(msg) {
-      const box = document.getElementById('toast-notification');
-      const lbl = document.getElementById('toast-message');
-      if (!box || !lbl) return;
-      lbl.textContent = String(msg || '');
-      box.classList.remove('hidden');
-      if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => box.classList.add('hidden'), 3000);
+    function runShippingDistanceSelfTests() {
+      const cases = [
+        { meters: 1000, expectedKm: 1, expectedFee: 6.00 },
+        { meters: 2500, expectedKm: 2.5, expectedFee: 8.00 },
+        { meters: 5000, expectedKm: 5, expectedFee: 10.00 },
+        { meters: 8500, expectedKm: 8.5, expectedFee: 14.00 },
+        { meters: 10000, expectedKm: 10, expectedFee: 16.00 },
+        { meters: 15500, expectedKm: 15.5, expectedFee: 26.50 },
+        { meters: 27000, expectedKm: 27, expectedFee: 43.00 },
+        { meters: 30000, expectedKm: 30, expectedFee: 49.00 }
+      ];
+      return cases.map(tc => {
+        const km = convertDistanceToKm(tc.meters, 'metros');
+        const fee = calculateDeliveryFeeByDistanceKm(km);
+        return {
+          recebidoMetros: tc.meters,
+          unidadeOriginal: 'metros',
+          convertidoKm: km,
+          esperadoKm: tc.expectedKm,
+          freteCalculado: fee,
+          passou: km === tc.expectedKm && fee === tc.expectedFee
+        };
+      });
+    }
+
+    function previewStoreLogoUrl(val) {
+      renderStoreLogo(val);
+    }
+
+    function updateFirebaseStatusUI(statusText, isOk, errorMsg) {
+      const badge = document.getElementById('firebase-status-badge');
+      const errEl = document.getElementById('firebase-error-detail');
+      if (badge) {
+        badge.textContent = statusText;
+        badge.className = isOk
+          ? 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-volt/15 text-volt border border-volt/40'
+          : 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-500/15 text-red-400 border border-red-500/40';
+      }
+      if (errEl) {
+        if (errorMsg) {
+          errEl.textContent = errorMsg;
+          errEl.classList.remove('hidden');
+        } else {
+          errEl.classList.add('hidden');
+        }
+      }
+    }
+
+    function compressImageDataUrl(dataUrl, maxWidth = 720, quality = 0.72) {
+      return new Promise(resolve => {
+        if (!dataUrl || !String(dataUrl).startsWith('data:image')) {
+          resolve(dataUrl);
+          return;
+        }
+        const img = new Image();
+        img.onload = () => {
+          try {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxWidth) {
+              h = Math.round((h * maxWidth) / w);
+              w = maxWidth;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          } catch (e) {
+            resolve(dataUrl);
+          }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
+    function getActiveFirebaseConfig() {
+      const saved = safeLoad(STORAGE_KEYS.firebaseConfig, null);
+      if (saved && saved.apiKey && saved.projectId) return saved;
+      if (DEFAULT_FIREBASE_CONFIG.apiKey && DEFAULT_FIREBASE_CONFIG.projectId) return DEFAULT_FIREBASE_CONFIG;
+      return null;
+    }
+
+    function parseFirebaseConfigInput(rawText) {
+      const txt = String(rawText || '').trim();
+      if (!txt) return null;
+      try {
+        return JSON.parse(txt);
+      } catch (e) {
+        const extract = (key) => {
+          const m = txt.match(new RegExp(`${key}\\s*:\\s*["']([^"']+)["']`));
+          return m ? m[1] : '';
+        };
+        const parsed = {
+          apiKey: extract('apiKey'),
+          authDomain: extract('authDomain'),
+          projectId: extract('projectId'),
+          storageBucket: extract('storageBucket'),
+          messagingSenderId: extract('messagingSenderId'),
+          appId: extract('appId')
+        };
+        return parsed.apiKey && parsed.projectId ? parsed : null;
+      }
+    }
+
+    async function saveFirebaseConfigFromAdmin() {
+      const raw = document.getElementById('admin-firebase-config-input')?.value || '';
+      const cfg = parseFirebaseConfigInput(raw);
+      if (!cfg || !cfg.apiKey || !cfg.projectId) {
+        showToast('Cole o firebaseConfig valido com apiKey e projectId.');
+        return;
+      }
+      safeSave(STORAGE_KEYS.firebaseConfig, cfg);
+      await initFirebaseSync(true);
+    }
+
+    async function initFirebaseSync(pushAfterConnect = false) {
+      const cfg = getActiveFirebaseConfig();
+      const inputEl = document.getElementById('admin-firebase-config-input');
+      if (inputEl && cfg) {
+        inputEl.value = JSON.stringify(cfg, null, 2);
+      }
+
+      if (!cfg) {
+        firebaseReady = false;
+        updateFirebaseStatusUI('Aguardando firebaseConfig', false, 'Cole o firebaseConfig do seu projeto Firebase acima para sincronizar o computador com os clientes.');
+        return;
+      }
+
+      if (typeof firebase === 'undefined') {
+        firebaseReady = false;
+        updateFirebaseStatusUI('SDK offline', false, 'Nao foi possivel carregar o script do Firebase. Verifique a internet.');
+        return;
+      }
+
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(cfg);
+        } else {
+          const currentOpts = firebase.app().options || {};
+          if (currentOpts.projectId !== cfg.projectId || currentOpts.apiKey !== cfg.apiKey) {
+            await firebase.app().delete();
+            firebase.initializeApp(cfg);
+          }
+        }
+
+        try {
+          if (firebase.auth && !firebase.auth().currentUser) {
+            await firebase.auth().signInAnonymously();
+          }
+        } catch (authErr) {}
+
+        firebaseDb = firebase.firestore();
+        firebaseReady = true;
+        updateFirebaseStatusUI(`Conectado (${cfg.projectId})`, true, '');
+
+        const docRef = firebaseDb.collection('adr_modas_store').doc('catalog_state');
+        docRef.onSnapshot(
+          (snap) => {
+            if (!snap.exists) {
+              if (isAdminLoggedIn || pushAfterConnect) {
+                forceSyncAllToCloud(false);
+              }
+              return;
+            }
+            const data = snap.data() || {};
+            isApplyingCloudSnapshot = true;
+            try {
+              if (Array.isArray(data.categories) && data.categories.length) {
+                categories = data.categories;
+                safeSave(STORAGE_KEYS.categories, categories);
+              }
+              if (Array.isArray(data.products)) {
+                products = data.products;
+                safeSave(STORAGE_KEYS.products, products);
+              }
+              if (Array.isArray(data.slides) && data.slides.length) {
+                slides = data.slides;
+                safeSave(STORAGE_KEYS.slides, slides);
+              }
+              if (typeof data.theme === 'string') {
+                applyTheme(data.theme);
+              }
+              if (typeof data.storeWhatsapp === 'string' && data.storeWhatsapp) {
+                storeWhatsapp = data.storeWhatsapp;
+                safeSave(STORAGE_KEYS.storeWhatsapp, storeWhatsapp);
+              }
+              if (typeof data.storePixKey === 'string') {
+                storePixKey = data.storePixKey;
+                safeSave(STORAGE_KEYS.storePixKey, storePixKey);
+              }
+              if (typeof data.storePixHolder === 'string') {
+                storePixHolder = data.storePixHolder;
+                safeSave(STORAGE_KEYS.storePixHolder, storePixHolder);
+              }
+              if (typeof data.storeCep === 'string' && data.storeCep) {
+                storeCep = data.storeCep;
+                safeSave(STORAGE_KEYS.storeCep, storeCep);
+              }
+              if (typeof data.storeLogo === 'string') {
+                storeLogo = data.storeLogo;
+                safeSave(STORAGE_KEYS.storeLogo, storeLogo);
+                renderStoreLogo();
+              }
+              if (data.shippingConfig && typeof data.shippingConfig === 'object') {
+                shippingConfig = { ...shippingConfig, ...data.shippingConfig };
+                safeSave(STORAGE_KEYS.shippingConfig, shippingConfig);
+              }
+
+              renderCategoryControls();
+              renderProducts();
+              renderHeroCarousel();
+              if (isAdminLoggedIn) {
+                renderAdminProductsList();
+                renderAdminSlidesList();
+              }
+            } finally {
+              isApplyingCloudSnapshot = false;
+            }
+          },
+          (err) => {
+            firebaseReady = false;
+            const msg = err && err.code === 'permission-denied'
+              ? 'Permissao negada no Firestore. Libere read/write nas Regras do Firebase.'
+              : `Erro ao sincronizar: ${err?.message || 'verifique as regras do Firestore'}`;
+            updateFirebaseStatusUI('Erro de permissao/conexao', false, msg);
+          }
+        );
+
+        if (pushAfterConnect) {
+          await forceSyncAllToCloud(true);
+        }
+      } catch (e) {
+        firebaseReady = false;
+        updateFirebaseStatusUI('Falha ao conectar', false, e?.message || 'Erro ao inicializar o Firebase.');
+      }
+    }
+
+    function scheduleCloudSync() {
+      if (isApplyingCloudSnapshot) return;
+      clearTimeout(cloudSyncDebounceTimer);
+      cloudSyncDebounceTimer = setTimeout(() => {
+        forceSyncAllToCloud(false);
+      }, 450);
+    }
+
+    async function forceSyncAllToCloud(notifyUser = false) {
+      if (!firebaseDb) {
+        if (notifyUser) showToast('Configure e conecte o Firebase primeiro.');
+        return;
+      }
+      try {
+        const compressedProducts = await Promise.all(
+          products.map(async p => {
+            const mainImg = await compressImageDataUrl(p.image, 720, 0.72);
+            const variants = Array.isArray(p.colorVariants)
+              ? await Promise.all(
+                  p.colorVariants.map(async v => ({
+                    ...v,
+                    image: await compressImageDataUrl(v.image, 720, 0.72)
+                  }))
+                )
+              : [];
+            return {
+              ...p,
+              image: mainImg,
+              colorVariants: variants
+            };
+          })
+        );
+
+        const compressedLogo = await compressImageDataUrl(storeLogo, 320, 0.8);
+
+        await firebaseDb.collection('adr_modas_store').doc('catalog_state').set({
+          theme: currentTheme,
+          categories,
+          products: compressedProducts,
+          slides,
+          storeWhatsapp,
+          storePixKey,
+          storePixHolder,
+          storeCep,
+          storeLogo: compressedLogo,
+          shippingConfig,
+          updatedAt: Date.now()
+        }, { merge: true });
+
+        updateFirebaseStatusUI('Sincronizado com os clientes ✓', true, '');
+        if (notifyUser) showToast('Alteracoes enviadas para todos os clientes!');
+      } catch (err) {
+        const msg = err && err.code === 'permission-denied'
+          ? 'Permissao negada no Firestore! Publique allow read, write: if true; nas Regras do Firebase.'
+          : `Erro ao salvar na nuvem: ${err?.message || 'verifique o tamanho das imagens ou regras'}`;
+        updateFirebaseStatusUI('Erro ao enviar', false, msg);
+        if (notifyUser) showToast('Erro ao enviar para o Firebase. Veja o aviso no painel.');
+      }
+    }
+
+    function handleStoreLogoDevicePhoto(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        storeLogo = await compressImageDataUrl(String(reader.result || ''), 320, 0.8);
+        const inp = document.getElementById('admin-store-logo-input');
+        if (inp) inp.value = storeLogo;
+        safeSave(STORAGE_KEYS.storeLogo, storeLogo);
+        renderStoreLogo();
+        scheduleCloudSync();
+        showToast('Logo da loja atualizada!');
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    }
+
+    function saveStoreLogoConfig() {
+      const val = String(document.getElementById('admin-store-logo-input')?.value || '').trim();
+      storeLogo = val;
+      safeSave(STORAGE_KEYS.storeLogo, storeLogo);
+      renderStoreLogo();
+      scheduleCloudSync();
+      showToast('Logo salva com sucesso!');
+    }
+
+    function resetStoreLogo() {
+      storeLogo = '';
+      const inp = document.getElementById('admin-store-logo-input');
+      if (inp) inp.value = '';
+      safeSave(STORAGE_KEYS.storeLogo, '');
+      renderStoreLogo();
+      scheduleCloudSync();
+      showToast('Logo restaurada para o padrao ADR!');
     }
 
     function applyTheme(theme) {
       currentTheme = theme === 'gold' ? 'gold' : 'neon';
       document.documentElement.setAttribute('data-theme', currentTheme);
       safeSave(STORAGE_KEYS.theme, currentTheme);
-
+      scheduleCloudSync();
       const bar = document.getElementById('top-ticker');
       if (bar) {
         if (currentTheme === 'gold') {
@@ -1910,24 +2563,383 @@
       }
       addrBox?.classList.toggle('hidden', deliveryMode === 'pickup');
       pickBox?.classList.toggle('hidden', deliveryMode !== 'pickup');
-      recalculateShippingFromCurrentInputs();
-    }
-
-    function recalculateShippingFromCurrentInputs() {
       if (deliveryMode === 'pickup') {
         shippingFee = 0;
+        shippingDistanceKm = 0;
+        shippingCalcStatus = 'ready';
+        shippingDetailText = 'Retirada na loja fisica (sem taxa de entrega)';
+        renderCheckoutSummary();
       } else {
-        const cepDigits = String(document.getElementById('checkout-cep')?.value || '').replace(/\D/g, '');
-        shippingFee = cepDigits.length === 8 ? 12.00 : 12.00;
+        const currentCep = document.getElementById('checkout-cep')?.value || '';
+        handleCepInput(currentCep, false);
       }
-      renderCheckoutSummary();
     }
 
-    function handleCepInput(val) {
+    async function geocodeSingleQuery(query, nearCoords = null, expectedCity = '', expectedUf = '') {
+      if (!query || !query.trim()) return null;
+      const normExpectedCity = normalizeText(expectedCity);
+      const normExpectedUf = normalizeText(expectedUf);
+
+      function matchesTargetCityOrState(displayText) {
+        if (!normExpectedCity && !normExpectedUf) return true;
+        const normText = normalizeText(displayText);
+        if (normExpectedCity && normText.includes(normExpectedCity)) return true;
+        if (normExpectedUf && (normText.includes(`, ${normExpectedUf}`) || normText.includes(`- ${normExpectedUf}`))) return true;
+        return false;
+      }
+
+      try {
+        let url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=8&countrycodes=br&q=${encodeURIComponent(query)}`;
+        if (nearCoords && !Number.isNaN(nearCoords.lat) && !Number.isNaN(nearCoords.lon)) {
+          const delta = 0.25;
+          const viewbox = `${nearCoords.lon - delta},${nearCoords.lat + delta},${nearCoords.lon + delta},${nearCoords.lat - delta}`;
+          url += `&viewbox=${encodeURIComponent(viewbox)}&bounded=1`;
+        }
+        const res = await fetch(url, { headers: { 'Accept-Language': 'pt-BR' } });
+        if (res.ok) {
+          const arr = await res.json();
+          if (Array.isArray(arr) && arr.length) {
+            const filtered = arr.filter(item => {
+              const addrCity = normalizeText(item?.address?.city || item?.address?.town || item?.address?.municipality || '');
+              if (normExpectedCity && addrCity) return addrCity === normExpectedCity;
+              return matchesTargetCityOrState(item?.display_name || '');
+            });
+            const candidates = filtered.length ? filtered : arr;
+            let best = candidates[0];
+            if (nearCoords) {
+              best = candidates.reduce((acc, item) => {
+                const lat = parseFloat(item.lat);
+                const lon = parseFloat(item.lon);
+                const d = haversineKm(nearCoords, { lat, lon });
+                return d < acc.dist ? { item, dist: d } : acc;
+              }, { item: candidates[0], dist: Infinity }).item;
+            }
+            return { lat: parseFloat(best.lat), lon: parseFloat(best.lon) };
+          }
+        }
+      } catch (e) {}
+
+      try {
+        let photonUrl = `https://photon.komoot.io/api/?limit=8&q=${encodeURIComponent(query)}`;
+        if (nearCoords && !Number.isNaN(nearCoords.lat) && !Number.isNaN(nearCoords.lon)) {
+          photonUrl += `&lat=${encodeURIComponent(nearCoords.lat)}&lon=${encodeURIComponent(nearCoords.lon)}`;
+        }
+        const res2 = await fetch(photonUrl);
+        if (res2.ok) {
+          const data2 = await res2.json();
+          const feats = Array.isArray(data2?.features) ? data2.features : [];
+          if (feats.length) {
+            const filteredFeats = feats.filter(f => {
+              const p = f?.properties || {};
+              const fCity = normalizeText(p.city || p.town || p.county || '');
+              if (normExpectedCity && fCity) return fCity === normExpectedCity;
+              return true;
+            });
+            const candidateFeats = filteredFeats.length ? filteredFeats : feats;
+            let chosen = candidateFeats[0];
+            if (nearCoords) {
+              chosen = candidateFeats.reduce((acc, feat) => {
+                const c = feat?.geometry?.coordinates;
+                if (!Array.isArray(c)) return acc;
+                const d = haversineKm(nearCoords, { lat: parseFloat(c[1]), lon: parseFloat(c[0]) });
+                return d < acc.dist ? { feat, dist: d } : acc;
+              }, { feat: candidateFeats[0], dist: Infinity }).feat;
+            }
+            const coords = chosen?.geometry?.coordinates;
+            if (Array.isArray(coords)) {
+              return {
+                lon: parseFloat(coords[0]),
+                lat: parseFloat(coords[1])
+              };
+            }
+          }
+        }
+      } catch (e) {}
+
+      return null;
+    }
+
+    async function resolveCepCoordinates(digits, cepInfo, houseNumber = '', anchorCoords = null) {
+      const queries = [];
+      const expectedCity = cepInfo?.localidade || '';
+      const expectedUf = cepInfo?.uf || '';
+
+      if (cepInfo && expectedCity) {
+        const streetWithNum = [cepInfo.logradouro, houseNumber].filter(Boolean).join(' ').trim();
+        if (streetWithNum) {
+          queries.push(`${streetWithNum}, ${cepInfo.bairro || ''}, ${expectedCity}, ${expectedUf}, Brasil`);
+        }
+        if (cepInfo.logradouro) {
+          queries.push(`${cepInfo.logradouro}, ${expectedCity}, ${expectedUf}, Brasil`);
+        }
+        if (cepInfo.bairro) {
+          queries.push(`${cepInfo.bairro}, ${expectedCity}, ${expectedUf}, Brasil`);
+        }
+        queries.push(`${expectedCity}, ${expectedUf}, Brasil`);
+      } else {
+        const formattedCep = `${digits.slice(0, 5)}-${digits.slice(5)}`;
+        queries.push(`${formattedCep}, Brasil`);
+      }
+
+      const sameCity = Boolean(
+        anchorCoords &&
+        shippingConfig.storeCity &&
+        expectedCity &&
+        normalizeText(shippingConfig.storeCity) === normalizeText(expectedCity)
+      );
+
+      for (const q of queries) {
+        const coords = await geocodeSingleQuery(q, sameCity ? anchorCoords : null, expectedCity, expectedUf);
+        if (coords && !Number.isNaN(coords.lat) && !Number.isNaN(coords.lon)) {
+          if (sameCity && anchorCoords && haversineKm(anchorCoords, coords) > 25) {
+            continue;
+          }
+          return coords;
+        }
+      }
+
+      if (sameCity && anchorCoords) {
+        for (const q of queries) {
+          const coords = await geocodeSingleQuery(q, null, expectedCity, expectedUf);
+          if (coords && !Number.isNaN(coords.lat) && !Number.isNaN(coords.lon) && haversineKm(anchorCoords, coords) <= 25) {
+            return coords;
+          }
+        }
+      }
+      return null;
+    }
+
+    async function fetchDrivingRouteData(originCoords, destCoords) {
+      if (!originCoords || !destCoords) return null;
+      try {
+        const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${originCoords.lon},${originCoords.lat};${destCoords.lon},${destCoords.lat}?overview=false`;
+        const res = await fetch(osrmUrl);
+        if (!res.ok) return null;
+        const data = await res.json();
+        if (data && data.code === 'Ok' && Array.isArray(data.routes) && data.routes[0] && typeof data.routes[0].distance === 'number') {
+          const rawMeters = Number(data.routes[0].distance);
+          const convertedKm = convertDistanceToKm(rawMeters, 'metros');
+          if (convertedKm === null) return null;
+          return {
+            apiRawDistance: rawMeters,
+            apiOriginalUnit: 'metros',
+            distanceKm: convertedKm
+          };
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    async function fetchCepInfo(digits) {
+      try {
+        const res = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.erro) return { invalid: true };
+          if (data && data.cep) return data;
+        }
+      } catch (e) {}
+
+      try {
+        const res2 = await fetch(`https://brasilapi.com.br/api/cep/v1/${digits}`);
+        if (res2.status === 404) return { invalid: true };
+        if (res2.ok) {
+          const d2 = await res2.json();
+          if (d2 && d2.cep) {
+            return {
+              cep: d2.cep,
+              logradouro: d2.street || '',
+              bairro: d2.neighborhood || '',
+              localidade: d2.city || '',
+              uf: d2.state || ''
+            };
+          }
+        }
+      } catch (e) {}
+
+      return null;
+    }
+
+    async function ensureStoreOriginCoords() {
+      const storeDigits = String(storeCep || '').replace(/\D/g, '');
+      if (storeDigits.length !== 8) return null;
+      if (shippingConfig.storeCoords && shippingConfig.storeCoordsCep === storeDigits) {
+        return shippingConfig.storeCoords;
+      }
+      const storeInfo = await fetchCepInfo(storeDigits);
+      if (!storeInfo || storeInfo.invalid) return null;
+      const coords = await resolveCepCoordinates(storeDigits, storeInfo);
+      if (coords) {
+        shippingConfig.storeCoords = coords;
+        shippingConfig.storeCoordsCep = storeDigits;
+        shippingConfig.storeCity = storeInfo.localidade || shippingConfig.storeCity || '';
+        shippingConfig.storeState = storeInfo.uf || shippingConfig.storeState || '';
+        safeSave(STORAGE_KEYS.shippingConfig, shippingConfig);
+      }
+      return coords;
+    }
+
+    function triggerRouteRecalcWithNumber() {
+      if (deliveryMode !== 'delivery') return;
+      const cepVal = document.getElementById('checkout-cep')?.value || '';
+      const digits = String(cepVal).replace(/\D/g, '');
+      if (digits.length === 8) {
+        handleCepInput(cepVal, true);
+      }
+    }
+
+    function retryCepCalculation() {
+      const cepVal = document.getElementById('checkout-cep')?.value || '';
+      const digits = String(cepVal).replace(/\D/g, '');
+      if (digits.length !== 8) {
+        showToast('Digite um CEP de 8 numeros para calcular.');
+        return;
+      }
+      lastCepLookup = null;
+      handleCepInput(cepVal, true);
+    }
+
+    function contactStoreAboutShipping() {
+      const phone = String(storeWhatsapp || '5587999999999').replace(/\D/g, '');
+      const cepVal = String(document.getElementById('checkout-cep')?.value || '').trim();
+      const msg = cepVal
+        ? `Ola! Estou fazendo um pedido no site ADR.MODAS e preciso confirmar a taxa de entrega para o CEP ${cepVal}.`
+        : 'Ola! Estou fazendo um pedido no site ADR.MODAS e gostaria de confirmar a taxa de entrega.';
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+    }
+
+    async function handleCepInput(val, forceRecalc = false) {
       const input = document.getElementById('checkout-cep');
       const digits = String(val || '').replace(/\D/g, '').slice(0, 8);
       if (input) input.value = digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
-      recalculateShippingFromCurrentInputs();
+
+      if (deliveryMode === 'pickup') {
+        shippingFee = 0;
+        shippingDistanceKm = 0;
+        shippingCalcStatus = 'ready';
+        shippingDetailText = 'Retirada na loja fisica (sem taxa de entrega)';
+        renderCheckoutSummary();
+        return;
+      }
+
+      if (digits.length < 8) {
+        lastCepLookup = null;
+        shippingFee = 0;
+        shippingDistanceKm = null;
+        shippingCalcStatus = 'idle';
+        shippingDetailText = digits.length > 0 ? 'Digite os 8 numeros do CEP de entrega.' : '';
+        renderCheckoutSummary();
+        return;
+      }
+
+      const houseNumber = String(document.getElementById('checkout-number')?.value || '').trim();
+      if (!forceRecalc && lastCepLookup && lastCepLookup.digits === digits && lastCepLookup.houseNumber === houseNumber && lastCepLookup.status === 'ready') {
+        shippingDistanceKm = lastCepLookup.distanceKm;
+        shippingFee = lastCepLookup.fee;
+        shippingCalcStatus = 'ready';
+        shippingDetailText = lastCepLookup.detail;
+        renderCheckoutSummary();
+        return;
+      }
+
+      const reqId = ++cepLookupRequestId;
+      shippingFee = 0;
+      shippingDistanceKm = null;
+      shippingCalcStatus = 'loading';
+      shippingDetailText = 'Consultando CEP e calculando rota de carro...';
+      renderCheckoutSummary();
+
+      const info = await fetchCepInfo(digits);
+      if (reqId !== cepLookupRequestId) return;
+
+      if (!info || info.invalid) {
+        shippingFee = 0;
+        shippingDistanceKm = null;
+        shippingCalcStatus = 'error';
+        shippingDetailText = 'CEP de entrega invalido ou nao encontrado. Verifique os numeros digitados.';
+        lastCepLookup = { digits, houseNumber, status: 'error' };
+        renderCheckoutSummary();
+        return;
+      }
+
+      const cityEl = document.getElementById('checkout-city');
+      const ufEl = document.getElementById('checkout-state');
+      const neighEl = document.getElementById('checkout-neighborhood');
+      const streetEl = document.getElementById('checkout-street');
+      if (cityEl && info.localidade) cityEl.value = info.localidade;
+      if (ufEl && info.uf) ufEl.value = info.uf;
+      if (neighEl && info.bairro) neighEl.value = info.bairro;
+      if (streetEl && info.logradouro) streetEl.value = info.logradouro;
+
+      const storeDigits = String(storeCep || '').replace(/\D/g, '');
+      if (storeDigits.length !== 8) {
+        shippingFee = 0;
+        shippingDistanceKm = null;
+        shippingCalcStatus = 'error';
+        shippingDetailText = 'CEP da loja nao configurado no painel administrativo.';
+        renderCheckoutSummary();
+        return;
+      }
+
+      const storeCoords = await ensureStoreOriginCoords();
+      if (reqId !== cepLookupRequestId) return;
+
+      const clientCoords = storeCoords
+        ? await resolveCepCoordinates(digits, info, houseNumber, storeCoords)
+        : null;
+      if (reqId !== cepLookupRequestId) return;
+
+      const routeData = await fetchDrivingRouteData(storeCoords, clientCoords);
+      if (reqId !== cepLookupRequestId) return;
+
+      if (!routeData || typeof routeData.distanceKm !== 'number' || Number.isNaN(routeData.distanceKm)) {
+        shippingFee = 0;
+        shippingDistanceKm = null;
+        shippingCalcStatus = 'error';
+        shippingDetailText = 'Nao foi possivel calcular a rota de carro entre a loja e o CEP informado.';
+        lastCepLookup = { digits, houseNumber, status: 'error' };
+        renderCheckoutSummary();
+        return;
+      }
+
+      const routeKm = routeData.distanceKm;
+      const calculatedFee = calculateDeliveryFeeByDistanceKm(routeKm);
+      if (calculatedFee === null) {
+        shippingFee = 0;
+        shippingDistanceKm = null;
+        shippingCalcStatus = 'error';
+        shippingDetailText = 'Nao foi possivel determinar a taxa de entrega para esta rota.';
+        renderCheckoutSummary();
+        return;
+      }
+
+      const formattedDestCep = `${digits.slice(0, 5)}-${digits.slice(5)}`;
+      const diagnostics = {
+        originCep: storeCep,
+        destCep: formattedDestCep,
+        apiRawDistance: routeData.apiRawDistance,
+        apiOriginalUnit: routeData.apiOriginalUnit,
+        distanceKm: routeKm,
+        appliedFee: calculatedFee
+      };
+
+      console.info('[ADR.MODAS Frete Diagnostico]', diagnostics);
+
+      const detail = `Rota de carro a partir do CEP da loja (${storeCep}) ate ${info.localidade}-${info.uf}`;
+      shippingDistanceKm = routeKm;
+      shippingFee = calculatedFee;
+      shippingCalcStatus = 'ready';
+      shippingDetailText = detail;
+      lastCepLookup = {
+        digits,
+        houseNumber,
+        status: 'ready',
+        distanceKm: routeKm,
+        fee: calculatedFee,
+        detail,
+        diagnostics
+      };
+      renderCheckoutSummary();
     }
 
     function renderCheckoutSummary() {
@@ -1935,14 +2947,25 @@
       const origEl = document.getElementById('checkout-original-subtotal-label');
       const discEl = document.getElementById('checkout-discount-label');
       const subEl = document.getElementById('checkout-subtotal-label');
+      const cepSummaryEl = document.getElementById('checkout-summary-cep-label');
+      const distEl = document.getElementById('checkout-distance-label');
       const shipEl = document.getElementById('checkout-shipping-label');
+      const shipDetEl = document.getElementById('checkout-shipping-detail');
+      const retryBoxEl = document.getElementById('checkout-route-retry-box');
       const totEl = document.getElementById('checkout-total-label');
+
+      const inlineDistEl = document.getElementById('checkout-inline-distance');
+      const inlineFeeEl = document.getElementById('checkout-inline-fee');
+      const inlineMsgEl = document.getElementById('checkout-inline-route-msg');
+      const diagDetailsEl = document.getElementById('checkout-route-diagnostics-details');
+      const diagBodyEl = document.getElementById('checkout-route-diagnostics-body');
 
       const origSub = getCartOriginalSubtotal();
       const discAmt = getCartDiscountAmount();
       const sub = getCartSubtotal();
-      const ship = deliveryMode === 'pickup' ? 0 : shippingFee;
-      const total = sub + ship;
+      const ship = deliveryMode === 'pickup' ? 0 : (shippingCalcStatus === 'ready' ? shippingFee : 0);
+      const total = Math.round((sub + ship) * 100) / 100;
+      const typedCep = String(document.getElementById('checkout-cep')?.value || '').trim();
 
       if (itemsBox) {
         itemsBox.innerHTML = cart.map(item => {
@@ -1968,7 +2991,109 @@
       if (origEl) origEl.textContent = formatBRL(origSub);
       if (discEl) discEl.textContent = discAmt > 0 ? `- ${formatBRL(discAmt)}` : formatBRL(0);
       if (subEl) subEl.textContent = formatBRL(sub);
-      if (shipEl) shipEl.textContent = deliveryMode === 'pickup' ? 'Gratis (R$ 0,00)' : formatBRL(ship);
+      if (cepSummaryEl) {
+        cepSummaryEl.textContent = deliveryMode === 'pickup'
+          ? 'Retirada na loja'
+          : (typedCep || '--');
+      }
+      if (retryBoxEl) {
+        retryBoxEl.classList.toggle('hidden', !(deliveryMode === 'delivery' && shippingCalcStatus === 'error'));
+      }
+
+      if (deliveryMode === 'pickup') {
+        if (distEl) distEl.textContent = 'Retirada na loja';
+        if (shipEl) {
+          shipEl.textContent = 'R$ 0,00 (Gratis)';
+          shipEl.className = 'font-semibold text-volt';
+        }
+      } else if (shippingCalcStatus === 'loading') {
+        if (distEl) distEl.textContent = 'Calculando...';
+        if (shipEl) {
+          shipEl.textContent = 'Calculando rota...';
+          shipEl.className = 'font-semibold text-volt';
+        }
+        if (inlineDistEl) inlineDistEl.textContent = 'Calculando rota de carro...';
+        if (inlineFeeEl) {
+          inlineFeeEl.textContent = 'Calculando...';
+          inlineFeeEl.className = 'font-extrabold text-volt';
+        }
+      } else if (shippingCalcStatus === 'error') {
+        if (distEl) distEl.textContent = 'Indisponivel';
+        if (shipEl) {
+          shipEl.textContent = 'Erro no CEP/rota';
+          shipEl.className = 'font-semibold text-red-400';
+        }
+        if (inlineDistEl) inlineDistEl.textContent = 'Nao foi possivel calcular';
+        if (inlineFeeEl) {
+          inlineFeeEl.textContent = 'Indisponivel';
+          inlineFeeEl.className = 'font-extrabold text-red-400';
+        }
+      } else if (shippingCalcStatus === 'ready' && typeof shippingDistanceKm === 'number') {
+        const kmText = formatKmBR(shippingDistanceKm);
+        const feeText = formatBRL(ship);
+        if (distEl) distEl.textContent = kmText;
+        if (shipEl) {
+          shipEl.textContent = feeText;
+          shipEl.className = 'font-semibold text-volt';
+        }
+        if (inlineDistEl) inlineDistEl.textContent = kmText;
+        if (inlineFeeEl) {
+          inlineFeeEl.textContent = feeText;
+          inlineFeeEl.className = 'font-extrabold text-volt';
+        }
+      } else {
+        if (distEl) distEl.textContent = '--';
+        if (shipEl) {
+          shipEl.textContent = 'Digite seu CEP';
+          shipEl.className = 'font-semibold text-volt';
+        }
+        if (inlineDistEl) inlineDistEl.textContent = 'Informe o CEP de entrega';
+        if (inlineFeeEl) {
+          inlineFeeEl.textContent = '--';
+          inlineFeeEl.className = 'font-extrabold text-volt';
+        }
+      }
+
+      if (shipDetEl) {
+        if (shippingDetailText) {
+          shipDetEl.textContent = shippingDetailText;
+          shipDetEl.className = shippingCalcStatus === 'error'
+            ? 'text-[11px] text-red-400'
+            : 'text-[11px] text-neutral-400';
+          shipDetEl.classList.remove('hidden');
+        } else {
+          shipDetEl.classList.add('hidden');
+        }
+      }
+
+      if (inlineMsgEl) {
+        if (shippingDetailText && deliveryMode === 'delivery') {
+          inlineMsgEl.textContent = shippingDetailText;
+          inlineMsgEl.className = shippingCalcStatus === 'error'
+            ? 'text-[11px] text-red-400'
+            : 'text-[11px] text-neutral-400';
+          inlineMsgEl.classList.remove('hidden');
+        } else {
+          inlineMsgEl.classList.add('hidden');
+        }
+      }
+
+      if (diagDetailsEl && diagBodyEl) {
+        const diag = lastCepLookup?.diagnostics;
+        if (deliveryMode === 'delivery' && shippingCalcStatus === 'ready' && diag) {
+          diagBodyEl.innerHTML = `
+            <div>CEP de origem: ${escapeHtml(diag.originCep)}</div>
+            <div>CEP de destino: ${escapeHtml(diag.destCep)}</div>
+            <div>Distancia original da API: ${escapeHtml(diag.apiRawDistance)} ${escapeHtml(diag.apiOriginalUnit)}</div>
+            <div>Distancia convertida: ${escapeHtml(formatKmBR(diag.distanceKm))} (${escapeHtml(diag.distanceKm)} km)</div>
+            <div>Frete aplicado: ${escapeHtml(formatBRL(diag.appliedFee))}</div>
+          `;
+          diagDetailsEl.classList.remove('hidden');
+        } else {
+          diagDetailsEl.classList.add('hidden');
+        }
+      }
+
       if (totEl) totEl.textContent = formatBRL(total);
     }
 
@@ -1979,6 +3104,14 @@
 
       const fullName = String(document.getElementById('checkout-name')?.value || '').trim();
       const whatsapp = String(document.getElementById('checkout-whatsapp')?.value || '').trim();
+      const cep = String(document.getElementById('checkout-cep')?.value || '').trim();
+      const city = String(document.getElementById('checkout-city')?.value || '').trim();
+      const state = String(document.getElementById('checkout-state')?.value || '').trim().toUpperCase();
+      const neighborhood = String(document.getElementById('checkout-neighborhood')?.value || '').trim();
+      const street = String(document.getElementById('checkout-street')?.value || '').trim();
+      const number = String(document.getElementById('checkout-number')?.value || '').trim();
+      const reference = String(document.getElementById('checkout-reference')?.value || '').trim();
+
       if (!fullName || !whatsapp) {
         if (errEl) {
           errEl.textContent = 'Preencha seu nome e WhatsApp.';
@@ -1987,18 +3120,48 @@
         return;
       }
 
+      if (deliveryMode === 'delivery') {
+        const cepDigits = cep.replace(/\D/g, '');
+        if (cepDigits.length !== 8 || !neighborhood || !street || !number) {
+          if (errEl) {
+            errEl.textContent = 'Preencha o CEP completo, bairro, rua e numero para entrega.';
+            errEl.classList.remove('hidden');
+          }
+          return;
+        }
+        if (shippingCalcStatus === 'loading') {
+          if (errEl) {
+            errEl.textContent = 'Aguarde o calculo da rota de entrega terminar.';
+            errEl.classList.remove('hidden');
+          }
+          return;
+        }
+        if (shippingCalcStatus !== 'ready' || typeof shippingDistanceKm !== 'number') {
+          if (errEl) {
+            errEl.textContent = shippingDetailText || 'Nao foi possivel calcular a taxa de entrega para este CEP. Verifique o CEP informado.';
+            errEl.classList.remove('hidden');
+          }
+          return;
+        }
+      }
+
       const sub = getCartSubtotal();
       const ship = deliveryMode === 'pickup' ? 0 : shippingFee;
-      const total = sub + ship;
+      const distKm = deliveryMode === 'pickup' ? 0 : shippingDistanceKm;
+      const total = Math.round((sub + ship) * 100) / 100;
 
       pendingOrder = {
         fullName,
         whatsapp,
         mode: deliveryMode,
+        address: deliveryMode === 'delivery'
+          ? `${street}, Nº ${number} - ${neighborhood}, ${city}${state ? `/${state}` : ''} (CEP: ${cep})${reference ? ` • Ref: ${reference}` : ''}`
+          : 'Retirar na loja fisica',
         items: cart.map(i => ({ ...i })),
         originalSubtotal: getCartOriginalSubtotal(),
         discountAmount: getCartDiscountAmount(),
         subtotal: sub,
+        distanceKm: distKm,
         shippingFee: ship,
         total
       };
@@ -2006,7 +3169,7 @@
       document.getElementById('checkout-form')?.classList.add('hidden');
       document.getElementById('checkout-pix-step')?.classList.remove('hidden');
       document.getElementById('pix-step-total-value').textContent = formatBRL(total);
-      document.getElementById('pix-copy-input').value = storePixKey || 'PIX nao cadastrado';
+      document.getElementById('pix-copy-input').value = storePixKey || 'Chave PIX nao configurada no painel';
       document.getElementById('pix-holder-label').textContent = storePixHolder ? `Titular: ${storePixHolder}` : '';
       document.getElementById('pix-paid-checkbox').checked = false;
       togglePixPaidConfirmation(false);
@@ -2052,6 +3215,8 @@
         `Cliente: ${pendingOrder.fullName}`,
         `WhatsApp: ${pendingOrder.whatsapp}`,
         `Recebimento: ${pendingOrder.mode === 'pickup' ? 'Retirar na loja' : 'Entrega em casa'}`,
+        `Endereco: ${pendingOrder.address}`,
+        'Pagamento: PIX',
         '',
         '*Itens:*'
       ];
@@ -2063,8 +3228,9 @@
         `Valor dos produtos: ${formatBRL(pendingOrder.originalSubtotal)}`,
         `Desconto PIX: - ${formatBRL(pendingOrder.discountAmount)}`,
         `Subtotal: ${formatBRL(pendingOrder.subtotal)}`,
-        `Frete: ${formatBRL(pendingOrder.shippingFee)}`,
-        `*Total: ${formatBRL(pendingOrder.total)}*`
+        pendingOrder.mode === 'delivery' ? `Distancia da loja: ${formatKmBR(pendingOrder.distanceKm)}` : 'Distancia: Retirada na loja',
+        `Taxa de entrega: ${formatBRL(pendingOrder.shippingFee)}`,
+        `*Total do pedido: ${formatBRL(pendingOrder.total)}*`
       );
 
       window.open(`https://wa.me/${phone}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener,noreferrer');
@@ -2092,26 +3258,39 @@
         return;
       }
       document.getElementById('admin-login-error')?.classList.add('hidden');
-      document.getElementById('admin-password-input').value = '';
+      const passInput = document.getElementById('admin-password-input');
+      if (passInput) {
+        passInput.value = '';
+        passInput.type = 'password';
+      }
       document.getElementById('admin-login-modal').classList.remove('hidden');
     }
 
     function closeAdminLoginModal() {
+      const passInput = document.getElementById('admin-password-input');
+      if (passInput) passInput.value = '';
       document.getElementById('admin-login-modal').classList.add('hidden');
     }
 
     function handleAdminLogin(e) {
       e.preventDefault();
-      const val = String(document.getElementById('admin-password-input')?.value || '').trim();
+      const passInput = document.getElementById('admin-password-input');
+      const val = String(passInput?.value || '').trim();
       if (val === 'adr2026' || val === 'admin123') {
         isAdminLoggedIn = true;
+        if (passInput) passInput.value = '';
         closeAdminLoginModal();
         renderProducts();
         openAdminPanel();
         showToast('Painel administrativo aberto!');
       } else {
+        if (passInput) passInput.value = '';
         document.getElementById('admin-login-error')?.classList.remove('hidden');
       }
+    }
+
+    function closeAdminPanel() {
+      document.getElementById('admin-panel-modal').classList.add('hidden');
     }
 
     function openAdminPanel() {
@@ -2121,9 +3300,24 @@
       renderNewProdVariantsList();
       renderAdminProductsList();
       renderAdminSlidesList();
+
+      document.getElementById('admin-store-cep-input').value = storeCep || '56300-000';
+      const cityLbl = document.getElementById('admin-store-cep-city-label');
+      if (cityLbl) {
+        cityLbl.textContent = shippingConfig.storeCity
+          ? `Origem ativa: ${shippingConfig.storeCity}-${shippingConfig.storeState || ''} (${storeCep || '56300-000'})`
+          : `CEP cadastrado: ${storeCep || '56300-000'}`;
+      }
+
       document.getElementById('admin-store-pix-key-input').value = storePixKey;
       document.getElementById('admin-store-pix-holder-input').value = storePixHolder;
       document.getElementById('admin-store-whatsapp-input').value = storeWhatsapp;
+      const logoInp = document.getElementById('admin-store-logo-input');
+      if (logoInp) logoInp.value = storeLogo;
+      const fbCfg = getActiveFirebaseConfig();
+      const fbInp = document.getElementById('admin-firebase-config-input');
+      if (fbInp && fbCfg) fbInp.value = JSON.stringify(fbCfg, null, 2);
+      renderStoreLogo();
       switchAdminTab('catalog');
       document.getElementById('admin-panel-modal').classList.remove('hidden');
     }
@@ -2384,6 +3578,7 @@
       renderCategoryControls();
       renderProducts();
       renderHeroCarousel();
+      scheduleCloudSync();
     }
 
     function resetCatalogToDefault() {
@@ -2585,73 +3780,6 @@
       renderQuickEditColorVariants();
     }
 
-    function addQuickEditColorVariant() {
-      const name = String(document.getElementById('new-variant-color-name')?.value || '').trim();
-      const hex = String(document.getElementById('new-variant-color-hex')?.value || '#111111').trim();
-      const mainImg = String(document.getElementById('quick-edit-prod-image')?.value || '').trim();
-      if (!name) return;
-      quickEditState.colorVariants.push({
-        name,
-        hex,
-        image: quickEditState.pendingVariantImage || mainImg,
-        sizes: ['P', 'M', 'G']
-      });
-      quickEditState.pendingVariantImage = '';
-      document.getElementById('new-variant-color-name').value = '';
-      document.getElementById('new-variant-file-label').textContent = 'Foto da cor';
-      renderQuickEditColorVariants();
-      renderQuickEditSizeColorsList();
-    }
-
-    function removeQuickEditColorVariant(idx) {
-      if (quickEditState.colorVariants.length <= 1) return;
-      quickEditState.colorVariants.splice(idx, 1);
-      renderQuickEditColorVariants();
-      renderQuickEditSizeColorsList();
-    }
-
-    function toggleQuickEditVariantSize(variantIdx, sz) {
-      const v = quickEditState.colorVariants[variantIdx];
-      if (!v) return;
-      if (!Array.isArray(v.sizes)) v.sizes = ['P', 'M', 'G'];
-      if (v.sizes.includes(sz)) {
-        if (v.sizes.length <= 1) return;
-        v.sizes = v.sizes.filter(s => s !== sz);
-      } else {
-        v.sizes.push(sz);
-      }
-      renderQuickEditSizeColorsList();
-    }
-
-    function renderQuickEditSizeColorsList() {
-      const box = document.getElementById('quick-edit-size-colors-list');
-      if (!box) return;
-      box.innerHTML = quickEditState.colorVariants.map((v, idx) => {
-        const activeSizes = Array.isArray(v.sizes) && v.sizes.length ? v.sizes : ['P', 'M', 'G'];
-        return `
-          <div class="p-2.5 rounded-xl bg-surface border border-neutral-800 space-y-2">
-            <div class="flex items-center gap-2">
-              <img src="${escapeHtml(v.image)}" alt="${escapeHtml(v.name)}" class="w-8 h-10 rounded object-cover border border-neutral-700 shrink-0" />
-              <span class="w-3 h-3 rounded-full border border-white/30 shrink-0" style="background-color: ${escapeHtml(v.hex)};"></span>
-              <span class="text-xs font-extrabold text-volt">${escapeHtml(v.name)}</span>
-            </div>
-            <div class="flex flex-wrap gap-2">
-              ${PRESET_SIZES.map(sz => {
-                const checked = activeSizes.includes(sz);
-                return `
-                  <button
-                    type="button"
-                    onclick="toggleQuickEditVariantSize(${idx}, '${escapeHtml(sz)}')"
-                    class="w-9 h-9 rounded-full text-xs font-extrabold border flex items-center justify-center cursor-pointer transition-all ${checked ? 'bg-volt text-base border-volt scale-105 shadow' : 'bg-base border-neutral-700 text-neutral-400 hover:border-neutral-500'}"
-                  >${escapeHtml(sz)}</button>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
     function handleQuickEditProductSubmit(e) {
       e.preventDefault();
       const id = document.getElementById('quick-edit-prod-id')?.value;
@@ -2732,6 +3860,42 @@
       renderAdminSlidesList();
     }
 
+    async function handleSaveShippingConfig(e) {
+      e.preventDefault();
+      const rawCep = String(document.getElementById('admin-store-cep-input')?.value || '').trim();
+      const digits = rawCep.replace(/\D/g, '');
+      if (digits.length !== 8) {
+        showToast('Digite um CEP valido de 8 numeros para a loja.');
+        return;
+      }
+
+      const info = await fetchCepInfo(digits);
+      if (!info || info.invalid) {
+        showToast('CEP da loja invalido ou nao encontrado.');
+        return;
+      }
+
+      const formattedCep = `${digits.slice(0, 5)}-${digits.slice(5)}`;
+      const coords = await resolveCepCoordinates(digits, info);
+
+      storeCep = formattedCep;
+      shippingConfig.storeCity = info.localidade || '';
+      shippingConfig.storeState = info.uf || '';
+      shippingConfig.storeCoords = coords || null;
+      shippingConfig.storeCoordsCep = coords ? digits : '';
+
+      const cityLbl = document.getElementById('admin-store-cep-city-label');
+      if (cityLbl) {
+        cityLbl.textContent = `Origem ativa: ${info.localidade}-${info.uf} (${formattedCep})${coords ? ' • Localizacao confirmada ✓' : ''}`;
+      }
+
+      safeSave(STORAGE_KEYS.storeCep, storeCep);
+      safeSave(STORAGE_KEYS.shippingConfig, shippingConfig);
+      lastCepLookup = null;
+      scheduleCloudSync();
+      showToast('CEP de origem da loja salvo!');
+    }
+
     function handleSavePixAndWhatsapp(e) {
       e.preventDefault();
       storePixKey = String(document.getElementById('admin-store-pix-key-input')?.value || '').trim();
@@ -2740,16 +3904,20 @@
       safeSave(STORAGE_KEYS.storePixKey, storePixKey);
       safeSave(STORAGE_KEYS.storePixHolder, storePixHolder);
       safeSave(STORAGE_KEYS.storeWhatsapp, storeWhatsapp);
+      scheduleCloudSync();
       showToast('PIX e WhatsApp salvos!');
     }
 
     document.addEventListener('DOMContentLoaded', () => {
       applyTheme(currentTheme);
+      renderStoreLogo();
       updateCartBadges();
       renderHeroCarousel();
       startHeroAutoplay();
       renderCategoryControls();
       renderProducts();
+      initFirebaseSync(false);
+      window.__adrShippingSelfTests = runShippingDistanceSelfTests();
     });
   </script>
 </body>
