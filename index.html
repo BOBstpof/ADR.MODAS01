@@ -1814,9 +1814,11 @@
     }
 
     function getActiveFirebaseConfig() {
+      if (DEFAULT_FIREBASE_CONFIG && DEFAULT_FIREBASE_CONFIG.apiKey && DEFAULT_FIREBASE_CONFIG.projectId) {
+        return DEFAULT_FIREBASE_CONFIG;
+      }
       const saved = safeLoad(STORAGE_KEYS.firebaseConfig, null);
       if (saved && saved.apiKey && saved.projectId) return saved;
-      if (DEFAULT_FIREBASE_CONFIG.apiKey && DEFAULT_FIREBASE_CONFIG.projectId) return DEFAULT_FIREBASE_CONFIG;
       return null;
     }
 
@@ -2006,8 +2008,31 @@
               isApplyingCloudSnapshot = false;
             }
           },
-          () => {}
+          (err) => {
+            const msg = err && err.code === 'permission-denied'
+              ? 'Permissao negada no Firestore (adr_modas_products). Libere read/write nas Regras do Firebase.'
+              : `Erro ao ler pecas na nuvem: ${err?.message || 'verifique o Firestore'}`;
+            updateFirebaseStatusUI('Erro ao ler pecas', false, msg);
+          }
         );
+
+        try {
+          const initialProductsSnap = await productsColRef.get();
+          if (!initialProductsSnap.empty && !hasPendingLocalChanges) {
+            isApplyingCloudSnapshot = true;
+            const cloudList = [];
+            initialProductsSnap.forEach(doc => {
+              const item = doc.data();
+              if (item && item.id) cloudList.push(item);
+            });
+            cloudList.sort((a, b) => (Number(b.sortOrder) || 0) - (Number(a.sortOrder) || 0));
+            products = cloudList;
+            safeSave(STORAGE_KEYS.products, products);
+            renderProducts();
+            if (isAdminLoggedIn) renderAdminProductsList();
+            isApplyingCloudSnapshot = false;
+          }
+        } catch (initErr) {}
 
         if (pushAfterConnect) {
           await forceSyncAllToCloud(true);
@@ -2052,9 +2077,58 @@
       };
     }
 
+    async function syncSingleProductToCloud(productObj, notifyUser = true) {
+      if (!firebaseDb || !productObj || !productObj.id) {
+        if (notifyUser) showToast('Peca salva no PC (aguardando conexao Firebase).');
+        return;
+      }
+      isSavingToCloud = true;
+      try {
+        const prepared = await compressSingleProductForCloud(productObj, 0);
+        const idx = products.findIndex(item => item.id === prepared.id);
+        if (idx >= 0) products[idx] = prepared;
+        safeSave(STORAGE_KEYS.products, products);
+
+        await firebaseDb.collection('adr_modas_products').doc(String(prepared.id)).set(prepared);
+        await firebaseDb.collection('adr_modas_store').doc('catalog_state').set({
+          categories,
+          migratedToCollection: true,
+          updatedAt: Date.now()
+        }, { merge: true });
+
+        hasPendingLocalChanges = false;
+        updateFirebaseStatusUI(`Sincronizado (${products.length} pecas) ✓`, true, '');
+        if (notifyUser) showToast('Peca salva e enviada para os celulares!');
+      } catch (err) {
+        hasPendingLocalChanges = false;
+        const msg = err && err.code === 'permission-denied'
+          ? 'Permissao negada no Firestore! Publique allow read, write: if true; nas Regras do Firebase.'
+          : `Erro ao enviar peca: ${err?.message || 'verifique sua internet'}`;
+        updateFirebaseStatusUI('Erro ao enviar peca', false, msg);
+        if (notifyUser) showToast('Erro ao enviar peca para o celular. Veja o aviso no painel.');
+      } finally {
+        isSavingToCloud = false;
+      }
+    }
+
+    async function deleteProductFromCloud(productId) {
+      if (!firebaseDb || !productId) return;
+      isSavingToCloud = true;
+      try {
+        await firebaseDb.collection('adr_modas_products').doc(String(productId)).delete();
+        updateFirebaseStatusUI(`Sincronizado (${products.length} pecas) ✓`, true, '');
+      } catch (err) {
+        updateFirebaseStatusUI('Erro ao excluir na nuvem', false, err?.message || 'Erro ao remover peca.');
+      } finally {
+        isSavingToCloud = false;
+      }
+    }
+
     async function forceSyncAllToCloud(notifyUser = false) {
       if (!firebaseDb) {
-        if (notifyUser) showToast('Configure e conecte o Firebase primeiro.');
+        if (notifyUser) {
+          showToast('Conecte o Firebase primeiro para enviar aos celulares.');
+        }
         return;
       }
       isSavingToCloud = true;
@@ -3886,8 +3960,11 @@
 
     function deleteProduct(id) {
       products = products.filter(p => p.id !== id);
-      saveAllCatalog();
+      safeSave(STORAGE_KEYS.products, products);
+      renderProducts();
       renderAdminProductsList();
+      deleteProductFromCloud(id);
+      showToast('Peca excluida!');
     }
 
     function openQuickEditProductModal(prodId) {
@@ -4088,10 +4165,11 @@
         pixDiscountPercent
       };
 
-      saveAllCatalog();
+      safeSave(STORAGE_KEYS.products, products);
+      renderProducts();
       renderAdminProductsList();
       closeQuickEditProductModal();
-      showToast('Peca salva com sucesso!');
+      syncSingleProductToCloud(products[idx], true);
     }
 
     function handleAddSlide(e) {
