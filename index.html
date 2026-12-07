@@ -990,9 +990,13 @@
       <div class="px-5 py-4 border-b border-neutral-800 flex items-center justify-between gap-3">
         <div>
           <h2 class="font-display font-bold text-lg text-white">Painel Administrativo — ADR.MODAS</h2>
-          <p class="text-xs text-neutral-400">Edite pecas, desconto PIX, cores, tamanhos, slides, frete por CEP, PIX e WhatsApp</p>
+          <p class="text-xs text-neutral-400">Edite pecas, foto da logo, desconto PIX, cores, tamanhos, slides, frete por CEP, PIX e WhatsApp</p>
         </div>
         <div class="flex items-center gap-2">
+          <label class="px-3 py-1.5 rounded-xl bg-volt text-base text-xs font-extrabold cursor-pointer hover:brightness-105 inline-flex items-center gap-1.5">
+            <span>Foto da Logo</span>
+            <input type="file" accept="image/*" onchange="handleStoreLogoDevicePhoto(event)" class="hidden" />
+          </label>
           <button
             type="button"
             onclick="resetCatalogToDefault()"
@@ -1034,11 +1038,37 @@
             onclick="switchAdminTab('shipping')"
             class="px-3.5 py-2 rounded-xl text-xs font-bold bg-surfaceAlt text-neutral-300 border border-neutral-700 cursor-pointer"
           >
-            Tema, Fretes, PIX e WhatsApp
+            Logo, Tema, Fretes e PIX
           </button>
         </div>
 
         <div id="admin-tab-catalog" class="space-y-5">
+          <!-- Gerenciar Categorias -->
+          <div class="p-4 rounded-xl bg-base border border-neutral-800 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="font-display font-bold text-sm text-white">Categorias da Loja</h3>
+                <p class="text-[11px] text-neutral-400">Adicione ou remova categorias exibidas na vitrine e no cadastro de pecas.</p>
+              </div>
+              <form onsubmit="handleAddCategory(event)" class="flex items-center gap-2 w-full sm:w-auto">
+                <input
+                  id="new-category-name"
+                  type="text"
+                  required
+                  placeholder="Nova categoria (ex: Jaquetas, Tenis)"
+                  class="flex-1 sm:w-60 px-3 py-2 rounded-xl bg-surface border border-neutral-700 focus:border-volt focus:outline-none text-xs text-white"
+                />
+                <button
+                  type="submit"
+                  class="px-4 py-2 rounded-xl bg-volt text-base text-xs font-extrabold uppercase cursor-pointer hover:brightness-105 shrink-0"
+                >
+                  + Categoria
+                </button>
+              </form>
+            </div>
+            <div id="admin-categories-list" class="flex flex-wrap gap-2 pt-1"></div>
+          </div>
+
           <div class="p-4 rounded-xl bg-base border border-neutral-800 space-y-4">
             <h3 class="font-display font-bold text-sm text-white">Adicionar Nova Peca</h3>
             <form onsubmit="handleAddProduct(event)" class="space-y-4">
@@ -1129,67 +1159,93 @@
           <div id="admin-slides-list" class="space-y-2.5"></div>
         </div>
 
-        <div id="admin-tab-shipping" class="hidden space-y-4">
-          <!-- Logo e Tema da Loja -->
-          <div class="p-4 rounded-xl bg-base border border-neutral-800 space-y-3">
-            <h3 class="font-display font-bold text-sm text-white">Logo e Tema da Loja</h3>
-            <div class="flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-xl bg-surface border border-neutral-800">
-              <div class="flex items-center gap-3 shrink-0">
-                <span id="admin-logo-preview" class="w-12 h-12 rounded-xl bg-volt text-base flex items-center justify-center font-display font-bold text-sm tracking-tighter overflow-hidden border border-neutral-700">
-                  ADR
-                </span>
-                <div class="space-y-1.5">
-                  <span class="block text-[11px] font-bold text-white">Logo da Loja</span>
-                  <div class="flex flex-wrap gap-1.5">
-                    <label class="px-3 py-1.5 rounded-xl bg-volt text-base text-[11px] font-extrabold cursor-pointer hover:brightness-105">
+        <div id="admin-tab-shipping" class="hidden space-y-5">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- Bloco 1: Logo da Loja -->
+            <div class="lg:col-span-7 p-4 rounded-2xl bg-base border border-neutral-800 flex flex-col justify-between gap-4">
+              <div>
+                <h3 class="font-display font-bold text-sm text-white">1. Logo da Loja</h3>
+                <p class="text-[11px] text-neutral-400 mt-0.5">Envie uma imagem do aparelho ou cole o link direto da logo.</p>
+              </div>
+
+              <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 p-3.5 rounded-xl bg-surface border border-neutral-800">
+                <div class="flex items-center gap-3 shrink-0">
+                  <span id="admin-logo-preview" class="w-14 h-14 rounded-2xl bg-volt text-base flex items-center justify-center font-display font-bold text-base tracking-tighter overflow-hidden border border-neutral-700 shrink-0">
+                    ADR
+                  </span>
+                  <div class="flex flex-col gap-1.5">
+                    <label class="px-3 py-1.5 rounded-xl bg-volt text-base text-[11px] font-extrabold text-center cursor-pointer hover:brightness-105">
                       <span>Escolher Foto</span>
                       <input type="file" accept="image/*" onchange="handleStoreLogoDevicePhoto(event)" class="hidden" />
                     </label>
                     <button
                       type="button"
                       onclick="resetStoreLogo()"
-                      class="px-2.5 py-1.5 rounded-xl bg-surfaceAlt hover:bg-neutral-700 border border-neutral-700 text-[11px] font-bold text-neutral-300 cursor-pointer"
+                      class="px-3 py-1.5 rounded-xl bg-surfaceAlt hover:bg-neutral-700 border border-neutral-700 text-[11px] font-bold text-neutral-300 cursor-pointer"
                     >
                       Padrao ADR
                     </button>
                   </div>
                 </div>
-              </div>
-              <div class="flex-1 min-w-0 space-y-1.5">
-                <label class="block text-[10px] text-neutral-400">Ou cole o link (URL) da logo e clique em salvar</label>
-                <div class="flex gap-2">
-                  <input
-                    id="admin-store-logo-input"
-                    type="text"
-                    oninput="previewStoreLogoUrl(this.value)"
-                    placeholder="https://... (link da logo)"
-                    class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-base border border-neutral-700 text-xs text-white"
-                  />
-                  <button
-                    type="button"
-                    onclick="saveStoreLogoConfig()"
-                    class="px-3.5 py-2 rounded-xl bg-volt text-base text-xs font-extrabold uppercase cursor-pointer shrink-0"
-                  >
-                    Salvar Logo
-                  </button>
+
+                <div class="w-full flex-1 min-w-0 space-y-2">
+                  <label class="block text-[11px] font-medium text-neutral-400">Ou cole o link (URL) da logo:</label>
+                  <div class="flex flex-col sm:flex-row gap-2">
+                    <input
+                      id="admin-store-logo-input"
+                      type="text"
+                      oninput="previewStoreLogoUrl(this.value)"
+                      placeholder="https://... (link da logo)"
+                      class="w-full flex-1 min-w-0 px-3 py-2 rounded-xl bg-base border border-neutral-700 focus:border-volt focus:outline-none text-xs text-white"
+                    />
+                    <button
+                      type="button"
+                      onclick="saveStoreLogoConfig()"
+                      class="px-4 py-2 rounded-xl bg-volt text-base text-xs font-extrabold uppercase cursor-pointer shrink-0"
+                    >
+                      Salvar Logo
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
-            <div class="flex gap-2">
-              <button type="button" onclick="applyTheme('neon')" class="px-4 py-2 rounded-xl bg-[#39FF14] text-[#0A0C09] text-xs font-extrabold cursor-pointer">Verde Neon</button>
-              <button type="button" onclick="applyTheme('gold')" class="px-4 py-2 rounded-xl bg-[#FFD700] text-[#120E06] text-xs font-extrabold cursor-pointer">Ouro Brilhante</button>
+
+            <!-- Bloco 2: Tema Visual da Loja -->
+            <div class="lg:col-span-5 p-4 rounded-2xl bg-base border border-neutral-800 flex flex-col justify-between gap-4">
+              <div>
+                <h3 class="font-display font-bold text-sm text-white">2. Tema Visual da Loja</h3>
+                <p class="text-[11px] text-neutral-400 mt-0.5">Escolha a cor de destaque exibida nos botoes, ofertas e detalhes.</p>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
+                <button
+                  type="button"
+                  onclick="applyTheme('neon')"
+                  class="w-full px-4 py-3 rounded-xl bg-[#39FF14] text-[#0A0C09] text-xs font-extrabold uppercase tracking-wide flex items-center justify-between cursor-pointer hover:brightness-105"
+                >
+                  <span>Verde Neon</span>
+                  <span class="w-3.5 h-3.5 rounded-full bg-[#0A0C09]/30"></span>
+                </button>
+                <button
+                  type="button"
+                  onclick="applyTheme('gold')"
+                  class="w-full px-4 py-3 rounded-xl bg-[#FFD700] text-[#120E06] text-xs font-extrabold uppercase tracking-wide flex items-center justify-between cursor-pointer hover:brightness-105"
+                >
+                  <span>Ouro Brilhante</span>
+                  <span class="w-3.5 h-3.5 rounded-full bg-[#120E06]/30"></span>
+                </button>
+              </div>
             </div>
           </div>
 
-          <!-- Cálculo de Frete por CEP da Loja até a Casa do Cliente -->
-          <div class="p-4 rounded-xl bg-base border border-neutral-800 space-y-3">
+          <!-- Bloco 3: CEP de Origem da Loja & Tabela de Entrega -->
+          <div class="p-4 rounded-2xl bg-base border border-neutral-800 space-y-3">
             <div>
-              <h3 class="font-display font-bold text-sm text-white">CEP de Origem da Loja &amp; Tabela Oficial de Entrega</h3>
-              <p class="text-[11px] text-neutral-400">Cadastre o CEP da loja. O checkout calcula a distancia real por rota de carro ate o CEP do cliente e aplica a tabela oficial (0-1 km R$ 6,00 ate 27 km R$ 43,00 + R$ 2,00/km extra).</p>
+              <h3 class="font-display font-bold text-sm text-white">3. CEP de Origem da Loja &amp; Tabela Oficial de Entrega</h3>
+              <p class="text-[11px] text-neutral-400 mt-0.5">Cadastre o CEP da loja. O checkout calcula a distancia real por rota de carro ate o CEP do cliente (0-1 km R$ 6,00 ate 27 km R$ 43,00 + R$ 2,00/km extra).</p>
             </div>
             <form onsubmit="handleSaveShippingConfig(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
               <div class="sm:col-span-5">
-                <label class="block text-[11px] text-neutral-400 mb-1">CEP de Origem da Loja *</label>
+                <label class="block text-[11px] font-medium text-neutral-300 mb-1">CEP de Origem da Loja *</label>
                 <input
                   id="admin-store-cep-input"
                   type="text"
@@ -1197,11 +1253,11 @@
                   required
                   oninput="formatCepField(this)"
                   placeholder="56300-000"
-                  class="w-full px-3 py-2 rounded-xl bg-surface border border-neutral-700 text-xs sm:text-sm text-white"
+                  class="w-full px-3 py-2.5 rounded-xl bg-surface border border-neutral-700 focus:border-volt focus:outline-none text-xs sm:text-sm text-white"
                 />
               </div>
-              <div class="sm:col-span-7">
-                <button type="submit" class="w-full sm:w-auto py-2.5 px-5 rounded-xl bg-volt text-base text-xs font-extrabold uppercase cursor-pointer">
+              <div class="sm:col-span-4">
+                <button type="submit" class="w-full py-2.5 px-5 rounded-xl bg-volt text-base text-xs font-extrabold uppercase cursor-pointer hover:brightness-105">
                   Salvar CEP da Loja
                 </button>
               </div>
@@ -1211,87 +1267,86 @@
             </form>
           </div>
 
-          <!-- Opções de Pagamento (PIX) e WhatsApp de Redirecionamento -->
-          <div class="p-4 rounded-xl bg-base border border-neutral-800 space-y-3">
+          <!-- Bloco 4: Pagamento PIX e WhatsApp da Loja -->
+          <div class="p-4 rounded-2xl bg-base border border-neutral-800 space-y-3">
             <div>
-              <h3 class="font-display font-bold text-sm text-white">Pagamento PIX &amp; Numero do WhatsApp da Loja</h3>
-              <p class="text-[11px] text-neutral-400">Cadastre a chave PIX exibida no checkout e o numero do WhatsApp que recebera os pedidos.</p>
+              <h3 class="font-display font-bold text-sm text-white">4. Pagamento PIX &amp; WhatsApp da Loja</h3>
+              <p class="text-[11px] text-neutral-400 mt-0.5">Cadastre a chave PIX exibida no checkout e o numero oficial do WhatsApp para receber os pedidos.</p>
             </div>
-            <form onsubmit="handleSavePixAndWhatsapp(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <form onsubmit="handleSavePixAndWhatsapp(event)" class="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div>
-                <label class="block text-[11px] text-neutral-400 mb-1">Chave PIX da Loja *</label>
+                <label class="block text-[11px] font-medium text-neutral-300 mb-1">Chave PIX da Loja *</label>
                 <input
                   id="admin-store-pix-key-input"
                   type="text"
                   placeholder="CPF, CNPJ, E-mail ou Celular"
-                  class="w-full px-3 py-2 rounded-xl bg-surface border border-neutral-700 text-xs sm:text-sm text-white"
+                  class="w-full px-3 py-2.5 rounded-xl bg-surface border border-neutral-700 focus:border-volt focus:outline-none text-xs sm:text-sm text-white"
                 />
               </div>
               <div>
-                <label class="block text-[11px] text-neutral-400 mb-1">Nome do Titular do PIX</label>
+                <label class="block text-[11px] font-medium text-neutral-300 mb-1">Nome do Titular do PIX</label>
                 <input
                   id="admin-store-pix-holder-input"
                   type="text"
                   placeholder="Nome que aparece no banco"
-                  class="w-full px-3 py-2 rounded-xl bg-surface border border-neutral-700 text-xs sm:text-sm text-white"
+                  class="w-full px-3 py-2.5 rounded-xl bg-surface border border-neutral-700 focus:border-volt focus:outline-none text-xs sm:text-sm text-white"
                 />
               </div>
               <div>
-                <label class="block text-[11px] text-neutral-400 mb-1">WhatsApp da Loja (com DDD) *</label>
+                <label class="block text-[11px] font-medium text-neutral-300 mb-1">WhatsApp da Loja (com DDD) *</label>
                 <input
                   id="admin-store-whatsapp-input"
                   type="tel"
                   required
                   placeholder="5587999999999"
-                  class="w-full px-3 py-2 rounded-xl bg-surface border border-neutral-700 text-xs sm:text-sm text-white"
+                  class="w-full px-3 py-2.5 rounded-xl bg-surface border border-neutral-700 focus:border-volt focus:outline-none text-xs sm:text-sm text-white"
                 />
               </div>
-              <div class="sm:col-span-3 flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div class="md:col-span-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-neutral-800/80">
                 <span class="text-[11px] text-neutral-400">Forma de pagamento ativa: <strong class="text-volt">PIX (Copia e Cola)</strong></span>
-                <button type="submit" class="py-2 px-4 rounded-xl bg-volt text-base text-xs font-extrabold uppercase cursor-pointer">
+                <button type="submit" class="w-full sm:w-auto py-2.5 px-5 rounded-xl bg-volt text-base text-xs font-extrabold uppercase cursor-pointer hover:brightness-105">
                   Salvar PIX e WhatsApp
                 </button>
               </div>
             </form>
           </div>
 
-          <!-- Sincronização Firebase (Computador -> Celulares dos Clientes) -->
-          <div class="p-4 rounded-xl bg-base border border-volt/40 space-y-3">
+          <!-- Bloco 5: Sincronização Firebase (Apenas Admin) -->
+          <div class="p-4 rounded-2xl bg-base border border-neutral-800 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 class="font-display font-bold text-sm text-white">Sincronizacao na Nuvem (Firebase)</h3>
-                <p class="text-[11px] text-neutral-400">Tudo que voce editar no computador aparece automaticamente no celular dos clientes.</p>
+                <h3 class="font-display font-bold text-sm text-white">5. Sincronizacao na Nuvem (Firebase)</h3>
+                <p class="text-[11px] text-neutral-400 mt-0.5">Cole o codigo <code class="text-volt">firebaseConfig</code> do seu projeto para que as pecas e fotos aparecam automaticamente no celular dos clientes.</p>
               </div>
               <span id="firebase-status-badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-neutral-800 text-neutral-300 border border-neutral-700">
-                Verificando conexao...
+                Verificando...
               </span>
             </div>
 
-            <div class="space-y-2">
-              <label class="block text-[11px] text-neutral-400">Configuracao do Firebase (cole seu <code class="text-volt">firebaseConfig</code> aqui se ainda nao conectou)</label>
-              <textarea
-                id="admin-firebase-config-input"
-                rows="4"
-                placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "...", "storageBucket": "...", "messagingSenderId": "...", "appId": "..."}'
-                class="w-full px-3 py-2 rounded-xl bg-surface border border-neutral-700 text-xs font-mono text-white"
-              ></textarea>
-              <div class="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onclick="saveFirebaseConfigFromAdmin()"
-                  class="px-3.5 py-2 rounded-xl bg-volt text-base text-xs font-extrabold uppercase cursor-pointer"
-                >
-                  Conectar Firebase
-                </button>
-                <button
-                  type="button"
-                  onclick="forceSyncAllToCloud(true)"
-                  class="px-3.5 py-2 rounded-xl bg-surfaceAlt hover:bg-neutral-700 border border-neutral-700 text-xs font-bold text-white cursor-pointer"
-                >
-                  Enviar Tudo Agora para os Clientes
-                </button>
-              </div>
-              <p id="firebase-error-detail" class="text-[11px] text-red-400 hidden"></p>
+            <textarea
+              id="admin-firebase-config-input"
+              rows="5"
+              placeholder='Cole aqui o bloco const firebaseConfig = { apiKey: "...", ... };'
+              class="w-full px-3 py-2.5 rounded-xl bg-surface border border-neutral-700 focus:border-volt focus:outline-none text-xs font-mono text-white"
+            ></textarea>
+
+            <p id="firebase-error-detail" class="hidden text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded-xl px-3 py-2"></p>
+
+            <div class="flex flex-wrap items-center justify-end gap-2">
+              <button
+                type="button"
+                onclick="forceSyncAllToCloud(true)"
+                class="px-4 py-2 rounded-xl bg-surfaceAlt hover:bg-neutral-700 border border-neutral-700 text-xs font-bold text-white cursor-pointer"
+              >
+                Atualizar Celulares Agora
+              </button>
+              <button
+                type="button"
+                onclick="saveFirebaseConfigFromAdmin()"
+                class="px-5 py-2 rounded-xl bg-volt text-base text-xs font-extrabold uppercase cursor-pointer hover:brightness-105"
+              >
+                Conectar Firebase
+              </button>
             </div>
           </div>
         </div>
@@ -1321,12 +1376,14 @@
     };
 
     const DEFAULT_FIREBASE_CONFIG = {
-      apiKey: "",
+      apiKey: "AIzaSyBz5_ZjPINHoeIHzr-e9Oa7W_IeJUTfftY",
       authDomain: "adrmodas.firebaseapp.com",
+      databaseURL: "https://adrmodas-default-rtdb.firebaseio.com",
       projectId: "adrmodas",
-      storageBucket: "adrmodas.appspot.com",
-      messagingSenderId: "",
-      appId: ""
+      storageBucket: "adrmodas.firebasestorage.app",
+      messagingSenderId: "508855631602",
+      appId: "1:508855631602:web:9e86a008753b1d0e775a6b",
+      measurementId: "G-09GGE88VBY"
     };
 
     const DEFAULT_CATEGORIES = [
@@ -1853,6 +1910,8 @@
               renderProducts();
               renderHeroCarousel();
               if (isAdminLoggedIn) {
+                renderAdminCategoriesList();
+                populateAdminSelects();
                 renderAdminProductsList();
                 renderAdminSlidesList();
               }
@@ -3295,6 +3354,7 @@
 
     function openAdminPanel() {
       populateAdminSelects();
+      renderAdminCategoriesList();
       renderColorPalettes();
       newProdVariants = [];
       renderNewProdVariantsList();
@@ -3576,9 +3636,74 @@
       safeSave(STORAGE_KEYS.products, products);
       safeSave(STORAGE_KEYS.slides, slides);
       renderCategoryControls();
+      renderAdminCategoriesList();
+      populateAdminSelects();
       renderProducts();
       renderHeroCarousel();
       scheduleCloudSync();
+    }
+
+    function slugifyCategory(name) {
+      const base = normalizeText(name)
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+      return base || `cat-${Date.now()}`;
+    }
+
+    function renderAdminCategoriesList() {
+      const box = document.getElementById('admin-categories-list');
+      if (!box) return;
+      box.innerHTML = categories.map(c => `
+        <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-surface border border-neutral-700 text-xs font-semibold text-white">
+          <span>${escapeHtml(c.name)}</span>
+          ${categories.length > 1 ? `
+            <button
+              type="button"
+              onclick="deleteCategory('${escapeHtml(c.id)}')"
+              title="Excluir categoria"
+              class="text-red-400 hover:text-red-300 font-extrabold cursor-pointer leading-none"
+            >
+              ✕
+            </button>
+          ` : ''}
+        </span>
+      `).join('');
+    }
+
+    function handleAddCategory(e) {
+      e.preventDefault();
+      const input = document.getElementById('new-category-name');
+      const name = String(input?.value || '').trim();
+      if (!name) return;
+
+      const exists = categories.some(c => normalizeText(c.name) === normalizeText(name));
+      if (exists) {
+        showToast('Essa categoria ja existe!');
+        return;
+      }
+
+      let id = slugifyCategory(name);
+      if (id === 'all' || categories.some(c => c.id === id)) {
+        id = `${id}-${Date.now().toString().slice(-4)}`;
+      }
+
+      categories.push({ id, name });
+      if (input) input.value = '';
+      saveAllCatalog();
+      showToast(`Categoria "${name}" adicionada!`);
+    }
+
+    function deleteCategory(catId) {
+      if (categories.length <= 1) {
+        showToast('A loja precisa ter pelo menos uma categoria.');
+        return;
+      }
+      categories = categories.filter(c => c.id !== catId);
+      if (activeCategory === catId) {
+        activeCategory = 'all';
+      }
+      saveAllCatalog();
+      showToast('Categoria removida!');
     }
 
     function resetCatalogToDefault() {
