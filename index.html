@@ -1311,6 +1311,42 @@
             </form>
           </div>
 
+          <!-- Bloco 4.5: Alterar Senha do Administrador -->
+          <div class="p-4 rounded-2xl bg-base border border-neutral-800 space-y-3">
+            <div>
+              <h3 class="font-display font-bold text-sm text-white">Senha de Acesso do Administrador</h3>
+              <p class="text-[11px] text-neutral-400 mt-0.5">Altere a senha usada para entrar no painel administrativo do site.</p>
+            </div>
+            <form onsubmit="handleChangeAdminPassword(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+              <div class="sm:col-span-4">
+                <label class="block text-[11px] font-medium text-neutral-300 mb-1">Senha atual *</label>
+                <input
+                  id="admin-current-password-input"
+                  type="password"
+                  required
+                  placeholder="Digite a senha atual"
+                  class="w-full px-3 py-2.5 rounded-xl bg-surface border border-neutral-700 focus:border-volt focus:outline-none text-xs sm:text-sm text-white"
+                />
+              </div>
+              <div class="sm:col-span-4">
+                <label class="block text-[11px] font-medium text-neutral-300 mb-1">Nova senha *</label>
+                <input
+                  id="admin-new-password-input"
+                  type="password"
+                  required
+                  minlength="4"
+                  placeholder="Nova senha (min. 4 caracteres)"
+                  class="w-full px-3 py-2.5 rounded-xl bg-surface border border-neutral-700 focus:border-volt focus:outline-none text-xs sm:text-sm text-white"
+                />
+              </div>
+              <div class="sm:col-span-4">
+                <button type="submit" class="w-full py-2.5 px-5 rounded-xl bg-volt text-base text-xs font-extrabold uppercase cursor-pointer hover:brightness-105">
+                  Alterar Senha
+                </button>
+              </div>
+            </form>
+          </div>
+
           <!-- Bloco 5: Sincronização Firebase (Apenas Admin) -->
           <div class="p-4 rounded-2xl bg-base border border-neutral-800 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1372,7 +1408,8 @@
       storeCep: 'adr_modas_store_cep_v3',
       storeLogo: 'adr_modas_store_logo_v3',
       shippingConfig: 'adr_modas_shipping_cfg_v3',
-      firebaseConfig: 'adr_modas_firebase_cfg_v3'
+      firebaseConfig: 'adr_modas_firebase_cfg_v3',
+      adminPassword: 'adr_modas_admin_pass_v3'
     };
 
     const DEFAULT_FIREBASE_CONFIG = {
@@ -1529,6 +1566,7 @@
     let storePixHolder = safeLoad(STORAGE_KEYS.storePixHolder, 'ADR.MODAS');
     let storeCep = safeLoad(STORAGE_KEYS.storeCep, '56300-000');
     let storeLogo = safeLoad(STORAGE_KEYS.storeLogo, '');
+    let adminPassword = safeLoad(STORAGE_KEYS.adminPassword, 'adr2026');
     let shippingConfig = safeLoad(STORAGE_KEYS.shippingConfig, {
       storeCity: 'Petrolina',
       storeState: 'PE',
@@ -1901,6 +1939,10 @@
                 safeSave(STORAGE_KEYS.storeLogo, storeLogo);
                 renderStoreLogo();
               }
+              if (typeof data.adminPassword === 'string' && data.adminPassword.trim().length >= 4) {
+                adminPassword = data.adminPassword.trim();
+                safeSave(STORAGE_KEYS.adminPassword, adminPassword);
+              }
               if (data.shippingConfig && typeof data.shippingConfig === 'object') {
                 shippingConfig = { ...shippingConfig, ...data.shippingConfig };
                 safeSave(STORAGE_KEYS.shippingConfig, shippingConfig);
@@ -1982,6 +2024,7 @@
           storePixHolder,
           storeCep,
           storeLogo: compressedLogo,
+          adminPassword,
           shippingConfig,
           updatedAt: Date.now()
         }, { merge: true });
@@ -3335,7 +3378,8 @@
       e.preventDefault();
       const passInput = document.getElementById('admin-password-input');
       const val = String(passInput?.value || '').trim();
-      if (val === 'adr2026' || val === 'admin123') {
+      const validPasswords = [adminPassword, 'adr2026', 'admin123'];
+      if (validPasswords.includes(val)) {
         isAdminLoggedIn = true;
         if (passInput) passInput.value = '';
         closeAdminLoginModal();
@@ -3346,6 +3390,31 @@
         if (passInput) passInput.value = '';
         document.getElementById('admin-login-error')?.classList.remove('hidden');
       }
+    }
+
+    function handleChangeAdminPassword(e) {
+      e.preventDefault();
+      const curInp = document.getElementById('admin-current-password-input');
+      const newInp = document.getElementById('admin-new-password-input');
+      const currentVal = String(curInp?.value || '').trim();
+      const newVal = String(newInp?.value || '').trim();
+
+      const validPasswords = [adminPassword, 'adr2026', 'admin123'];
+      if (!validPasswords.includes(currentVal)) {
+        showToast('A senha atual informada esta incorreta.');
+        return;
+      }
+      if (newVal.length < 4) {
+        showToast('A nova senha deve ter pelo menos 4 caracteres.');
+        return;
+      }
+
+      adminPassword = newVal;
+      safeSave(STORAGE_KEYS.adminPassword, adminPassword);
+      if (curInp) curInp.value = '';
+      if (newInp) newInp.value = '';
+      scheduleCloudSync();
+      showToast('Senha do administrador alterada com sucesso!');
     }
 
     function closeAdminPanel() {
