@@ -1371,6 +1371,13 @@
             <div class="flex flex-wrap items-center justify-end gap-2">
               <button
                 type="button"
+                onclick="testFirebaseReadWrite()"
+                class="px-4 py-2 rounded-xl bg-surfaceAlt hover:bg-neutral-700 border border-volt/40 text-xs font-bold text-volt cursor-pointer"
+              >
+                Testar Conexao Real
+              </button>
+              <button
+                type="button"
                 onclick="forceSyncAllToCloud(true)"
                 class="px-4 py-2 rounded-xl bg-surfaceAlt hover:bg-neutral-700 border border-neutral-700 text-xs font-bold text-white cursor-pointer"
               >
@@ -2061,58 +2068,103 @@
         if (firebase.auth && !firebase.auth().currentUser) {
           await firebase.auth().signInAnonymously();
         }
-      } catch (e) {}
+      } catch (e) {
+        const code = e?.code || '';
+        const msg = code === 'auth/operation-not-allowed'
+          ? 'Ative o provedor "Anonimo" em Authentication > Sign-in method no Firebase Console (ou use allow read, write: if true; nas Regras do Firestore).'
+          : `Aviso de autenticacao: ${e?.message || code}`;
+        updateFirebaseStatusUI('Erro de Autenticacao', false, msg);
+        throw e;
+      }
       return true;
     }
 
+    async function testFirebaseReadWrite() {
+      if (!firebaseDb) {
+        showToast('Firebase nao inicializado.');
+        return;
+      }
+      updateFirebaseStatusUI('Testando gravacao no servidor...', true, '');
+      try {
+        await ensureFirebaseAuthBeforeWrite();
+        const testRef = firebaseDb.collection('adr_modas_store').doc('connection_test');
+        const pingPayload = { pingAt: Date.now(), source: 'admin_test' };
+        await testRef.set(pingPayload);
+        const snap = await testRef.get({ source: 'server' });
+        if (snap.exists) {
+          updateFirebaseStatusUI(`Conexao 100% OK (${products.length} pecas locais) ✓`, true, '');
+          showToast('Gravacao e leitura no Firebase funcionando perfeitamente!');
+        } else {
+          updateFirebaseStatusUI('Falha ao ler servidor', false, 'Gravou mas nao conseguiu confirmar leitura no servidor.');
+        }
+      } catch (err) {
+        const code = err?.code || '';
+        const msg = code === 'permission-denied'
+          ? 'BLOQUEADO PELO FIRESTORE (permission-denied): Va em Firestore Database > Regras e publique "allow read, write: if true;" (ou ative Login Anonimo).'
+          : `Erro no teste Firebase: ${err?.message || code}`;
+        updateFirebaseStatusUI('Bloqueado no Firebase', false, msg);
+        showToast('Falha no teste! Leia o aviso vermelho no painel.');
+      }
+    }
+
     function scheduleCloudSync() {
-      if (isApplyingCloudSnapshot) return;
+      if (isApplyingCloudSnapshot || !firebaseDb) return;
       hasPendingLocalChanges = true;
-      clearTimeout(cloudSyncDebounceTimer);
+      if (cloudSyncDebounceTimer) clearTimeout(cloudSyncDebounceTimer);
       cloudSyncDebounceTimer = setTimeout(() => {
         forceSyncAllToCloud(false);
       }, 450);
     }
 
-    async function compressSingleProductForCloud(p, indexOffset = 0) {
-      let maxWidth = 640;
-      let quality = 0.72;
-      const variantCount = Array.isArray(p.colorVariants) ? p.colorVariants.length : 0;
-      if (variantCount >= 8) {
-        maxWidth = 480;
-        quality = 0.62;
+    async function compressSingleProductForCloud(prod, orderIndex = 0) {
+      let maxW = 540;
+      let qual = 0.66;
+      const variants = Array.isArray(prod.colorVariants) ? prod.colorVariants : [];
+      if (variants.length >= 6) {
+        maxW = 420;
+        qual = 0.54;
+      } else if (variants.length >= 3) {
+        maxW = 480;
+        qual = 0.60;
       }
-      const mainImg = await compressImageDataUrl(p.image, maxWidth, quality);
-      const variants = Array.isArray(p.colorVariants)
-        ? await Promise.all(
-            p.colorVariants.map(async v => ({
-              ...v,
-              image: await compressImageDataUrl(v.image, maxWidth, quality)
-            }))
-          )
-        : [];
+
+      const mainImg = await compressImageDataUrl(prod.image, maxW, qual);
+      const nextVariants = [];
+      for (const v of variants) {
+        const vImg = await compressImageDataUrl(v.image, maxW, qual);
+        nextVariants.push({ ...v, image: vImg });
+      }
+
       return {
-        ...p,
+        ...prod,
+        sortOrder: Number(prod.sortOrder) || (Date.now() - orderIndex),
         image: mainImg,
-        colorVariants: variants,
-        sortOrder: p.sortOrder || (Date.now() - indexOffset)
+        colorVariants: nextVariants
       };
     }
 
-    async function syncSingleProductToCloud(productObj, notifyUser = true) {
-      if (!firebaseDb || !productObj || !productObj.id) {
-        if (notifyUser) showToast('Peca salva no PC (aguardando conexao Firebase).');
+    async function syncSingleProductToCloud(prod, notifyUser = false) {
+      if (!firebaseDb || !prod || !prod.id) {
+        if (notifyUser) showToast('Peca salva localmente (Firebase desconectado).');
         return;
       }
+      hasPendingLocalChanges = true;
       isSavingToCloud = true;
+      updateFirebaseStatusUI('Enviando peca para os celulares...', true, '');
       try {
         await ensureFirebaseAuthBeforeWrite();
-        const prepared = await compressSingleProductForCloud(productObj, 0);
-        const idx = products.findIndex(item => item.id === prepared.id);
-        if (idx >= 0) products[idx] = prepared;
-        safeSave(STORAGE_KEYS.products, products);
+        const prepared = await compressSingleProductForCloud(prod, 0);
+        const idx = products.findIndex(p => p.id === prepared.id);
+        if (idx >= 0) {
+          products[idx] = prepared;
+          safeSave(STORAGE_KEYS.products, products);
+        }
 
         await firebaseDb.collection('adr_modas_products').doc(String(prepared.id)).set(prepared);
+        const verifySnap = await firebaseDb.collection('adr_modas_products').doc(String(prepared.id)).get({ source: 'server' });
+        if (!verifySnap.exists) {
+          throw new Error('Servidor nao confirmou a gravacao da peca.');
+        }
         await firebaseDb.collection('adr_modas_store').doc('catalog_state').set({
           categories,
           migratedToCollection: true,
@@ -2121,11 +2173,11 @@
 
         hasPendingLocalChanges = false;
         updateFirebaseStatusUI(`Sincronizado (${products.length} pecas) ✓`, true, '');
-        if (notifyUser) showToast('Peca salva e enviada para os celulares!');
+        if (notifyUser) showToast('Peca salva e confirmada no servidor para os celulares!');
       } catch (err) {
         hasPendingLocalChanges = false;
         const msg = err && err.code === 'permission-denied'
-          ? 'Permissao negada no Firestore! Ative Login Anonimo no Authentication ou libere as Regras.'
+          ? 'Permissao negada no Firestore! Ative Login Anonimo no Authentication ou publique "allow read, write: if true;" nas Regras.'
           : `Erro ao enviar peca: ${err?.message || 'verifique sua internet'}`;
         updateFirebaseStatusUI('Erro ao enviar peca', false, msg);
         if (notifyUser) showToast('Erro ao enviar peca para o celular. Veja o aviso no painel.');
