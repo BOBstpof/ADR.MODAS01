@@ -204,7 +204,7 @@
           <span id="header-store-name" class="font-display font-bold text-base sm:text-lg tracking-tight text-white block">
             ADR<span class="text-volt">.MODAS</span>
           </span>
-          <span class="text-[10px] text-neutral-400 hidden sm:block mt-0.5">Streetwear &amp; Alfaiataria</span>
+          <span id="header-store-subtitle" class="text-[10px] text-neutral-400 hidden sm:block mt-0.5">Streetwear &amp; Alfaiataria</span>
         </div>
       </a>
 
@@ -304,7 +304,7 @@
             <span id="footer-logo-mark" class="w-8 h-8 rounded-xl bg-volt text-base flex items-center justify-center font-display font-bold text-xs tracking-tighter overflow-hidden shrink-0">
               ADR
             </span>
-            <span class="font-display font-bold text-base text-white">
+            <span id="footer-store-name" class="font-display font-bold text-base text-white">
               ADR<span class="text-volt">.MODAS</span>
             </span>
           </div>
@@ -365,7 +365,7 @@
       </div>
 
       <div class="border-t border-neutral-800/80 pt-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-neutral-500">
-        <p>© 2026 ADR.MODAS — Todos os direitos reservados.</p>
+        <p id="footer-copyright-text">© 2026 ADR.MODAS — Todos os direitos reservados.</p>
         <span>Petrolina-PE &amp; Juazeiro-BA</span>
       </div>
     </div>
@@ -994,7 +994,7 @@
         </div>
         <div class="flex items-center gap-2">
           <label class="px-3 py-1.5 rounded-xl bg-volt text-base text-xs font-extrabold cursor-pointer hover:brightness-105 inline-flex items-center gap-1.5">
-            <span>Foto da Logo</span>
+            <span>Foto de Perfil</span>
             <input type="file" accept="image/*" onchange="handleStoreLogoDevicePhoto(event)" class="hidden" />
           </label>
           <button
@@ -1038,7 +1038,7 @@
             onclick="switchAdminTab('shipping')"
             class="px-3.5 py-2 rounded-xl text-xs font-bold bg-surfaceAlt text-neutral-300 border border-neutral-700 cursor-pointer"
           >
-            Logo, Tema, Fretes e PIX
+            Perfil, Nome, Fretes e PIX
           </button>
         </div>
 
@@ -1148,12 +1148,46 @@
         <div id="admin-tab-slides" class="hidden space-y-4">
           <div class="p-4 rounded-xl bg-base border border-neutral-800 space-y-3">
             <h3 class="font-display font-bold text-sm text-white">Novo Slide</h3>
-            <form onsubmit="handleAddSlide(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input id="new-slide-title" type="text" required placeholder="Titulo do slide" class="px-3 py-2 rounded-xl bg-surface border border-neutral-700 text-xs sm:text-sm text-white" />
-              <input id="new-slide-subtitle" type="text" required placeholder="Subtitulo do slide" class="px-3 py-2 rounded-xl bg-surface border border-neutral-700 text-xs sm:text-sm text-white" />
-              <input id="new-slide-image" type="text" required placeholder="URL da imagem do slide" class="px-3 py-2 rounded-xl bg-surface border border-neutral-700 text-xs sm:text-sm text-white" />
-              <select id="new-slide-category" class="px-3 py-2 rounded-xl bg-surface border border-neutral-700 text-xs sm:text-sm text-white"></select>
-              <button type="submit" class="sm:col-span-2 px-4 py-2 rounded-xl bg-volt text-base text-xs font-extrabold uppercase cursor-pointer">Adicionar Slide</button>
+            <form onsubmit="handleAddSlide(event)" class="space-y-3">
+              <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3 p-3 rounded-xl bg-surface border border-neutral-800">
+                <img
+                  id="new-slide-preview-img"
+                  src="https://placehold.co/640x224/121510/FFFFFF?text=Preview+do+Slide"
+                  alt="Preview do slide"
+                  class="w-full sm:w-44 h-20 rounded-lg object-cover bg-base border border-neutral-700 shrink-0"
+                />
+                <div class="flex-1 w-full space-y-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <label class="px-3.5 py-2 rounded-xl bg-volt text-base text-xs font-extrabold uppercase cursor-pointer hover:brightness-105 inline-flex items-center gap-1.5">
+                      <span>Escolher Imagem do Aparelho</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onchange="handleNewSlideDevicePhoto(event)"
+                        class="hidden"
+                      />
+                    </label>
+                    <span id="new-slide-file-status" class="text-[11px] text-neutral-400">Nenhuma foto selecionada</span>
+                  </div>
+                  <input
+                    id="new-slide-image"
+                    type="text"
+                    oninput="previewNewSlideUrl(this.value)"
+                    placeholder="Ou cole o link (URL) da imagem do slide..."
+                    class="w-full px-3 py-2 rounded-xl bg-base border border-neutral-700 focus:border-volt focus:outline-none text-xs text-white"
+                  />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <input id="new-slide-title" type="text" placeholder="Titulo do slide (opcional)" class="px-3 py-2 rounded-xl bg-surface border border-neutral-700 text-xs sm:text-sm text-white" />
+                <input id="new-slide-subtitle" type="text" placeholder="Subtitulo (opcional)" class="px-3 py-2 rounded-xl bg-surface border border-neutral-700 text-xs sm:text-sm text-white" />
+                <select id="new-slide-category" class="px-3 py-2 rounded-xl bg-surface border border-neutral-700 text-xs sm:text-sm text-white"></select>
+              </div>
+
+              <button type="submit" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-volt text-base text-xs font-extrabold uppercase cursor-pointer hover:brightness-105">
+                Adicionar Slide
+              </button>
             </form>
           </div>
           <div id="admin-slides-list" class="space-y-2.5"></div>
@@ -1161,21 +1195,21 @@
 
         <div id="admin-tab-shipping" class="hidden space-y-5">
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <!-- Bloco 1: Logo da Loja -->
+            <!-- Bloco 1: Foto de Perfil e Nome da Loja -->
             <div class="lg:col-span-7 p-4 rounded-2xl bg-base border border-neutral-800 flex flex-col justify-between gap-4">
               <div>
-                <h3 class="font-display font-bold text-sm text-white">1. Logo da Loja</h3>
-                <p class="text-[11px] text-neutral-400 mt-0.5">Envie uma imagem do aparelho ou cole o link direto da logo.</p>
+                <h3 class="font-display font-bold text-sm text-white">1. Foto de Perfil &amp; Nome da Loja</h3>
+                <p class="text-[11px] text-neutral-400 mt-0.5">Adicione a foto de perfil da loja (aparece no topo e no rodape) e altere o nome exibido no site.</p>
               </div>
 
               <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 p-3.5 rounded-xl bg-surface border border-neutral-800">
                 <div class="flex items-center gap-3 shrink-0">
-                  <span id="admin-logo-preview" class="w-14 h-14 rounded-2xl bg-volt text-base flex items-center justify-center font-display font-bold text-base tracking-tighter overflow-hidden border border-neutral-700 shrink-0">
+                  <span id="admin-logo-preview" class="w-16 h-16 rounded-full bg-volt text-base flex items-center justify-center font-display font-bold text-base tracking-tighter overflow-hidden border-2 border-volt/60 shrink-0">
                     ADR
                   </span>
                   <div class="flex flex-col gap-1.5">
                     <label class="px-3 py-1.5 rounded-xl bg-volt text-base text-[11px] font-extrabold text-center cursor-pointer hover:brightness-105">
-                      <span>Escolher Foto</span>
+                      <span>Adicionar Foto</span>
                       <input type="file" accept="image/*" onchange="handleStoreLogoDevicePhoto(event)" class="hidden" />
                     </label>
                     <button
@@ -1183,28 +1217,39 @@
                       onclick="resetStoreLogo()"
                       class="px-3 py-1.5 rounded-xl bg-surfaceAlt hover:bg-neutral-700 border border-neutral-700 text-[11px] font-bold text-neutral-300 cursor-pointer"
                     >
-                      Padrao ADR
+                      Remover Foto
                     </button>
                   </div>
                 </div>
 
-                <div class="w-full flex-1 min-w-0 space-y-2">
-                  <label class="block text-[11px] font-medium text-neutral-400">Ou cole o link (URL) da logo:</label>
-                  <div class="flex flex-col sm:flex-row gap-2">
+                <div class="w-full flex-1 min-w-0 space-y-2.5">
+                  <div>
+                    <label class="block text-[11px] font-medium text-neutral-300 mb-1">Nome da Loja *</label>
                     <input
-                      id="admin-store-logo-input"
+                      id="admin-store-name-input"
                       type="text"
-                      oninput="previewStoreLogoUrl(this.value)"
-                      placeholder="https://... (link da logo)"
-                      class="w-full flex-1 min-w-0 px-3 py-2 rounded-xl bg-base border border-neutral-700 focus:border-volt focus:outline-none text-xs text-white"
+                      placeholder="Ex: ADR.MODAS"
+                      class="w-full px-3 py-2 rounded-xl bg-base border border-neutral-700 focus:border-volt focus:outline-none text-xs sm:text-sm font-bold text-white"
                     />
-                    <button
-                      type="button"
-                      onclick="saveStoreLogoConfig()"
-                      class="px-4 py-2 rounded-xl bg-volt text-base text-xs font-extrabold uppercase cursor-pointer shrink-0"
-                    >
-                      Salvar Logo
-                    </button>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-medium text-neutral-400 mb-1">Ou cole o link (URL) da foto de perfil:</label>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                      <input
+                        id="admin-store-logo-input"
+                        type="text"
+                        oninput="previewStoreLogoUrl(this.value)"
+                        placeholder="https://... (link da foto)"
+                        class="w-full flex-1 min-w-0 px-3 py-2 rounded-xl bg-base border border-neutral-700 focus:border-volt focus:outline-none text-xs text-white"
+                      />
+                      <button
+                        type="button"
+                        onclick="saveStoreProfileConfig()"
+                        class="px-4 py-2 rounded-xl bg-volt text-base text-xs font-extrabold uppercase cursor-pointer shrink-0"
+                      >
+                        Salvar Perfil
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1414,6 +1459,7 @@
       storePixHolder: 'adr_modas_pix_holder_v3',
       storeCep: 'adr_modas_store_cep_v3',
       storeLogo: 'adr_modas_store_logo_v3',
+      storeName: 'adr_modas_store_name_v3',
       shippingConfig: 'adr_modas_shipping_cfg_v3',
       firebaseConfig: 'adr_modas_firebase_cfg_v3',
       adminPassword: 'adr_modas_admin_pass_v3'
@@ -1555,6 +1601,7 @@
     let cepLookupRequestId = 0;
     let pendingOrder = null;
     let newProdVariants = [];
+    let pendingNewSlideImage = '';
     let quickEditState = {
       colorVariants: [],
       pendingVariantImage: '',
@@ -1565,29 +1612,6 @@
     };
     let toastTimer = null;
 
-    let currentTheme = safeLoad(STORAGE_KEYS.theme, 'neon');
-    let categories = safeLoad(STORAGE_KEYS.categories, DEFAULT_CATEGORIES);
-    let products = safeLoad(STORAGE_KEYS.products, DEFAULT_PRODUCTS);
-    let slides = safeLoad(STORAGE_KEYS.slides, DEFAULT_SLIDES);
-    let cart = safeLoad(STORAGE_KEYS.cart, []);
-    let storeWhatsapp = safeLoad(STORAGE_KEYS.storeWhatsapp, '5587999999999');
-    let storePixKey = safeLoad(STORAGE_KEYS.storePixKey, '');
-    let storePixHolder = safeLoad(STORAGE_KEYS.storePixHolder, 'ADR.MODAS');
-    let storeCep = safeLoad(STORAGE_KEYS.storeCep, '56300-000');
-    let storeLogo = safeLoad(STORAGE_KEYS.storeLogo, '');
-    let adminPassword = safeLoad(STORAGE_KEYS.adminPassword, 'adr2026');
-    let shippingConfig = safeLoad(STORAGE_KEYS.shippingConfig, {
-      storeCity: 'Petrolina',
-      storeState: 'PE',
-      storeCoords: null,
-      storeCoordsCep: ''
-    });
-
-    if (!Array.isArray(categories) || !categories.length) categories = [...DEFAULT_CATEGORIES];
-    if (!Array.isArray(products)) products = [...DEFAULT_PRODUCTS];
-    if (!Array.isArray(slides) || !slides.length) slides = [...DEFAULT_SLIDES];
-    if (!Array.isArray(cart)) cart = [];
-
     function safeLoad(key, fallback) {
       try {
         const raw = localStorage.getItem(key);
@@ -1597,6 +1621,104 @@
       } catch (e) {
         return fallback;
       }
+    }
+
+    let currentTheme = localStorage.getItem(STORAGE_KEYS.theme) || 'neon';
+    let categories = safeLoad(STORAGE_KEYS.categories, DEFAULT_CATEGORIES);
+    let products = safeLoad(STORAGE_KEYS.products, DEFAULT_PRODUCTS);
+    let slides = safeLoad(STORAGE_KEYS.slides, DEFAULT_SLIDES);
+    let cart = safeLoad(STORAGE_KEYS.cart, []);
+    let storeWhatsapp = localStorage.getItem(STORAGE_KEYS.storeWhatsapp) || '5587999999999';
+    let storePixKey = localStorage.getItem(STORAGE_KEYS.storePixKey) || '';
+    let storePixHolder = localStorage.getItem(STORAGE_KEYS.storePixHolder) || '';
+    let storeCep = localStorage.getItem(STORAGE_KEYS.storeCep) || '56300-000';
+    let storeLogo = localStorage.getItem(STORAGE_KEYS.storeLogo) || '';
+    let storeName = localStorage.getItem(STORAGE_KEYS.storeName) || 'ADR.MODAS';
+    let adminPassword = localStorage.getItem(STORAGE_KEYS.adminPassword) || 'adr2026';
+    let shippingConfig = safeLoad(STORAGE_KEYS.shippingConfig, {
+      storeCity: 'Petrolina',
+      storeState: 'PE',
+      storeCoords: null,
+      storeCoordsCep: ''
+    });
+
+    function handleNewSlideDevicePhoto(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const statusEl = document.getElementById('new-slide-file-status');
+      if (statusEl) {
+        statusEl.textContent = 'Comprimindo imagem...';
+        statusEl.className = 'text-[11px] text-neutral-400';
+      }
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const compressed = await compressImageDataUrl(String(reader.result || ''), 960, 0.72);
+        pendingNewSlideImage = compressed;
+        const urlInp = document.getElementById('new-slide-image');
+        const prevImg = document.getElementById('new-slide-preview-img');
+        if (urlInp) urlInp.value = compressed;
+        if (prevImg) prevImg.src = compressed;
+        if (statusEl) {
+          statusEl.textContent = `Foto pronta (${file.name}) ✓`;
+          statusEl.className = 'text-[11px] font-bold text-volt';
+        }
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    }
+
+    function previewNewSlideUrl(val) {
+      const clean = String(val || '').trim();
+      pendingNewSlideImage = clean;
+      const prevImg = document.getElementById('new-slide-preview-img');
+      if (prevImg) {
+        prevImg.src = clean || 'https://placehold.co/640x224/121510/FFFFFF?text=Preview+do+Slide';
+      }
+    }
+
+    async function handleAddSlide(e) {
+      e.preventDefault();
+      const imageVal = String(document.getElementById('new-slide-image')?.value || pendingNewSlideImage || '').trim();
+      if (!imageVal) {
+        showToast('Escolha uma imagem do seu aparelho ou cole o link antes de adicionar o slide.');
+        return;
+      }
+      const titleVal = String(document.getElementById('new-slide-title')?.value || '').trim() || `Slide ${slides.length + 1}`;
+      const subtitleVal = String(document.getElementById('new-slide-subtitle')?.value || '').trim();
+      const categoryVal = document.getElementById('new-slide-category')?.value || 'all';
+
+      const finalSlideImage = imageVal.startsWith('data:image')
+        ? await compressImageDataUrl(imageVal, 960, 0.72)
+        : imageVal;
+
+      const newSlide = {
+        id: `slide-${Date.now()}`,
+        title: titleVal,
+        subtitle: subtitleVal,
+        image: finalSlideImage,
+        category: categoryVal
+      };
+
+      slides = [...slides, newSlide];
+      currentSlideIndex = slides.length - 1;
+
+      e.target.reset();
+      pendingNewSlideImage = '';
+      const prevImg = document.getElementById('new-slide-preview-img');
+      if (prevImg) prevImg.src = 'https://placehold.co/640x224/121510/FFFFFF?text=Preview+do+Slide';
+      const statusEl = document.getElementById('new-slide-file-status');
+      if (statusEl) {
+        statusEl.textContent = 'Nenhuma foto selecionada';
+        statusEl.className = 'text-[11px] text-neutral-400';
+      }
+
+      hasPendingLocalChanges = true;
+      safeSave(STORAGE_KEYS.slides, slides);
+      renderHeroCarousel();
+      startHeroAutoplay();
+      renderAdminSlidesList();
+      scheduleCloudSync();
+      showToast('Slide adicionado com sucesso!');
     }
 
     function safeSave(key, value) {
@@ -1680,16 +1802,50 @@
 
     function renderStoreLogo(overrideUrl) {
       const logoUrl = overrideUrl !== undefined ? String(overrideUrl || '').trim() : String(storeLogo || '').trim();
+      const initials = String(storeName || 'ADR').replace(/[^A-Za-z0-9]/g, '').slice(0, 3).toUpperCase() || 'ADR';
       const targets = ['brand-logo-mark', 'footer-logo-mark', 'admin-logo-preview'];
       targets.forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
         if (logoUrl) {
-          el.innerHTML = `<img src="${escapeHtml(logoUrl)}" alt="ADR.MODAS" class="w-full h-full object-cover" onerror="this.parentElement.textContent='ADR'" />`;
+          el.innerHTML = `<img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(storeName || 'Loja')}" class="w-full h-full object-cover" onerror="this.parentElement.textContent='${escapeHtml(initials)}'" />`;
         } else {
-          el.textContent = 'ADR';
+          el.textContent = initials;
         }
       });
+    }
+
+    function formatStoreNameHtml(nameStr) {
+      const clean = String(nameStr || 'ADR.MODAS').trim() || 'ADR.MODAS';
+      const dotIdx = clean.indexOf('.');
+      if (dotIdx > 0 && dotIdx < clean.length - 1) {
+        const firstPart = escapeHtml(clean.slice(0, dotIdx));
+        const secondPart = escapeHtml(clean.slice(dotIdx));
+        return `${firstPart}<span class="text-volt">${secondPart}</span>`;
+      }
+      const spaceIdx = clean.indexOf(' ');
+      if (spaceIdx > 0 && spaceIdx < clean.length - 1) {
+        const firstWord = escapeHtml(clean.slice(0, spaceIdx));
+        const restWords = escapeHtml(clean.slice(spaceIdx));
+        return `${firstWord}<span class="text-volt">${restWords}</span>`;
+      }
+      return escapeHtml(clean);
+    }
+
+    function renderStoreName() {
+      const cleanName = String(storeName || 'ADR.MODAS').trim() || 'ADR.MODAS';
+      const formattedHtml = formatStoreNameHtml(cleanName);
+      const headerEl = document.getElementById('header-store-name');
+      const footerEl = document.getElementById('footer-store-name');
+      const watermarkEl = document.getElementById('footer-watermark-name');
+      const copyEl = document.getElementById('footer-copyright-text');
+
+      if (headerEl) headerEl.innerHTML = formattedHtml;
+      if (footerEl) footerEl.innerHTML = formattedHtml;
+      if (watermarkEl) watermarkEl.textContent = cleanName.toUpperCase();
+      if (copyEl) copyEl.textContent = `© 2026 ${cleanName} — Todos os direitos reservados.`;
+      document.title = `${cleanName} — Streetwear & Alfaiataria`;
+      renderStoreLogo();
     }
 
     function convertDistanceToKm(rawDistance, unit = 'metros') {
@@ -1946,6 +2102,11 @@
               storeLogo = data.storeLogo;
               safeSave(STORAGE_KEYS.storeLogo, storeLogo);
               renderStoreLogo();
+            }
+            if (typeof data.storeName === 'string' && data.storeName.trim()) {
+              storeName = data.storeName.trim();
+              safeSave(STORAGE_KEYS.storeName, storeName);
+              renderStoreName();
             }
             if (typeof data.adminPassword === 'string' && data.adminPassword.trim().length >= 4) {
               adminPassword = data.adminPassword.trim();
@@ -2220,6 +2381,7 @@
           storePixHolder,
           storeCep,
           storeLogo: compressedLogo,
+          storeName,
           adminPassword,
           shippingConfig,
           migratedToCollection: true,
@@ -2275,19 +2437,30 @@
         safeSave(STORAGE_KEYS.storeLogo, storeLogo);
         renderStoreLogo();
         scheduleCloudSync();
-        showToast('Logo da loja atualizada!');
+        showToast('Foto de perfil da loja atualizada!');
       };
       reader.readAsDataURL(file);
       e.target.value = '';
     }
 
-    function saveStoreLogoConfig() {
-      const val = String(document.getElementById('admin-store-logo-input')?.value || '').trim();
-      storeLogo = val;
+    function saveStoreProfileConfig() {
+      const nameVal = String(document.getElementById('admin-store-name-input')?.value || '').trim();
+      const logoVal = String(document.getElementById('admin-store-logo-input')?.value || '').trim();
+      if (!nameVal) {
+        showToast('Digite o nome da loja.');
+        return;
+      }
+      storeName = nameVal;
+      storeLogo = logoVal;
+      safeSave(STORAGE_KEYS.storeName, storeName);
       safeSave(STORAGE_KEYS.storeLogo, storeLogo);
-      renderStoreLogo();
+      renderStoreName();
       scheduleCloudSync();
-      showToast('Logo salva com sucesso!');
+      showToast('Foto de perfil e nome da loja salvos!');
+    }
+
+    function saveStoreLogoConfig() {
+      saveStoreProfileConfig();
     }
 
     function resetStoreLogo() {
@@ -2297,7 +2470,7 @@
       safeSave(STORAGE_KEYS.storeLogo, '');
       renderStoreLogo();
       scheduleCloudSync();
-      showToast('Logo restaurada para o padrao ADR!');
+      showToast('Foto de perfil removida!');
     }
 
     function applyTheme(theme) {
@@ -3665,12 +3838,14 @@
       document.getElementById('admin-store-pix-key-input').value = storePixKey;
       document.getElementById('admin-store-pix-holder-input').value = storePixHolder;
       document.getElementById('admin-store-whatsapp-input').value = storeWhatsapp;
+      const nameInp = document.getElementById('admin-store-name-input');
+      if (nameInp) nameInp.value = storeName;
       const logoInp = document.getElementById('admin-store-logo-input');
       if (logoInp) logoInp.value = storeLogo;
       const fbCfg = getActiveFirebaseConfig();
       const fbInp = document.getElementById('admin-firebase-config-input');
       if (fbInp && fbCfg) fbInp.value = JSON.stringify(fbCfg, null, 2);
-      renderStoreLogo();
+      renderStoreName();
       switchAdminTab('catalog');
       document.getElementById('admin-panel-modal').classList.remove('hidden');
     }
@@ -4252,21 +4427,6 @@
       syncSingleProductToCloud(products[idx], true);
     }
 
-    function handleAddSlide(e) {
-      e.preventDefault();
-      slides.push({
-        id: `slide-${Date.now()}`,
-        title: String(document.getElementById('new-slide-title')?.value || '').trim(),
-        subtitle: String(document.getElementById('new-slide-subtitle')?.value || '').trim(),
-        image: String(document.getElementById('new-slide-image')?.value || '').trim(),
-        category: document.getElementById('new-slide-category')?.value || 'all'
-      });
-      e.target.reset();
-      saveAllCatalog();
-      renderAdminSlidesList();
-      showToast('Slide adicionado!');
-    }
-
     function renderAdminSlidesList() {
       const list = document.getElementById('admin-slides-list');
       if (!list) return;
@@ -4338,7 +4498,7 @@
 
     document.addEventListener('DOMContentLoaded', () => {
       applyTheme(currentTheme);
-      renderStoreLogo();
+      renderStoreName();
       updateCartBadges();
       renderHeroCarousel();
       startHeroAutoplay();
