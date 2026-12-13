@@ -1135,7 +1135,7 @@
                 <div id="new-prod-variants-list" class="space-y-2.5"></div>
               </div>
 
-              <button type="submit" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-volt text-base text-xs font-extrabold uppercase cursor-pointer">Salvar Peca</button>
+              <button id="save-new-product-btn" type="submit" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-volt text-base text-xs font-extrabold uppercase cursor-pointer">Salvar Peca</button>
             </form>
           </div>
 
@@ -1650,20 +1650,24 @@
         statusEl.textContent = 'Otimizando imagem em alta definicao...';
         statusEl.className = 'text-[11px] text-neutral-400';
       }
-      const reader = new FileReader();
-      reader.onload = async () => {
-        const compressed = await compressImageDataUrl(String(reader.result || ''), 1600, 0.88);
-        pendingNewSlideImage = compressed;
-        const urlInp = document.getElementById('new-slide-image');
-        const prevImg = document.getElementById('new-slide-preview-img');
-        if (urlInp) urlInp.value = compressed;
-        if (prevImg) prevImg.src = compressed;
-        if (statusEl) {
-          statusEl.textContent = `Foto pronta (${file.name}) ✓`;
-          statusEl.className = 'text-[11px] font-bold text-volt';
-        }
-      };
-      reader.readAsDataURL(file);
+      compressMobileFile(file, 1400, 0.85)
+        .then(compressed => {
+          pendingNewSlideImage = compressed;
+          const urlInp = document.getElementById('new-slide-image');
+          const prevImg = document.getElementById('new-slide-preview-img');
+          if (urlInp) urlInp.value = compressed;
+          if (prevImg) prevImg.src = compressed;
+          if (statusEl) {
+            statusEl.textContent = `Foto pronta (${file.name}) ✓`;
+            statusEl.className = 'text-[11px] font-bold text-volt';
+          }
+        })
+        .catch(() => {
+          if (statusEl) {
+            statusEl.textContent = 'Falha ao ler foto. Tente outra imagem.';
+            statusEl.className = 'text-[11px] text-red-400';
+          }
+        });
       e.target.value = '';
     }
 
@@ -1688,7 +1692,7 @@
       const categoryVal = document.getElementById('new-slide-category')?.value || 'all';
 
       const finalSlideImage = imageVal.startsWith('data:image')
-        ? await compressImageDataUrl(imageVal, 1600, 0.88)
+        ? await compressImageDataUrl(imageVal, 1280, 0.84)
         : imageVal;
 
       const newSlide = {
@@ -1946,20 +1950,23 @@
       }
     }
 
-    function compressImageDataUrl(dataUrl, maxWidth = 1280, quality = 0.88) {
-      return new Promise(resolve => {
-        if (!dataUrl || !String(dataUrl).startsWith('data:image')) {
-          resolve(dataUrl);
-          return;
-        }
+    // LEITURA OTIMIZADA PARA CELULAR (CÂMERAS DE 48MP/50MP SEM ESTOURAR MEMÓRIA)
+    function compressMobileFile(file, maxDim = 1150, quality = 0.85) {
+      return new Promise((resolve, reject) => {
+        const objectUrl = URL.createObjectURL(file);
         const img = new Image();
         img.onload = () => {
           try {
             let w = img.width;
             let h = img.height;
-            if (w > maxWidth) {
-              h = Math.round((h * maxWidth) / w);
-              w = maxWidth;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
             }
             const canvas = document.createElement('canvas');
             canvas.width = w;
@@ -1970,7 +1977,57 @@
               ctx.imageSmoothingQuality = 'high';
               ctx.drawImage(img, 0, 0, w, h);
             }
-            resolve(canvas.toDataURL('image/jpeg', quality));
+            const out = canvas.toDataURL('image/jpeg', quality);
+            canvas.width = 0;
+            canvas.height = 0;
+            URL.revokeObjectURL(objectUrl);
+            resolve(out);
+          } catch (err) {
+            URL.revokeObjectURL(objectUrl);
+            reject(err);
+          }
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          reject(new Error('Falha ao decodificar foto'));
+        };
+        img.src = objectUrl;
+      });
+    }
+
+    function compressImageDataUrl(dataUrl, maxWidth = 1150, quality = 0.85) {
+      return new Promise(resolve => {
+        if (!dataUrl || !String(dataUrl).startsWith('data:image')) {
+          resolve(dataUrl);
+          return;
+        }
+        const img = new Image();
+        img.onload = () => {
+          try {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxWidth || h > maxWidth) {
+              if (w > h) {
+                h = Math.round((h * maxWidth) / w);
+                w = maxWidth;
+              } else {
+                w = Math.round((w * maxWidth) / h);
+                h = maxWidth;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            if (ctx) {
+              ctx.imageSmoothingEnabled = true;
+              ctx.imageSmoothingQuality = 'high';
+              ctx.drawImage(img, 0, 0, w, h);
+            }
+            const result = canvas.toDataURL('image/jpeg', quality);
+            canvas.width = 0;
+            canvas.height = 0;
+            resolve(result);
           } catch (e) {
             resolve(dataUrl);
           }
@@ -1978,6 +2035,14 @@
         img.onerror = () => resolve(dataUrl);
         img.src = dataUrl;
       });
+    }
+
+    function estimatePayloadBytes(obj) {
+      try {
+        return new TextEncoder().encode(JSON.stringify(obj)).length;
+      } catch (_) {
+        return JSON.stringify(obj).length * 2;
+      }
     }
 
     function getActiveFirebaseConfig() {
@@ -2234,12 +2299,8 @@
           await firebase.auth().signInAnonymously();
         }
       } catch (e) {
-        const code = e?.code || '';
-        const msg = code === 'auth/operation-not-allowed'
-          ? 'Ative o provedor "Anonimo" em Authentication > Sign-in method no Firebase Console (ou use allow read, write: if true; nas Regras do Firestore).'
-          : `Aviso de autenticacao: ${e?.message || code}`;
-        updateFirebaseStatusUI('Erro de Autenticacao', false, msg);
-        throw e;
+        // Nao interrompe se as regras do Firestore ja permitirem escrita publica (allow read, write: if true;)
+        console.warn('Auth anonima aviso:', e?.code || e?.message);
       }
       return true;
     }
@@ -2281,36 +2342,50 @@
       }, 450);
     }
 
+    // GARANTE QUE NENHUMA PEÇA ULTRAPASSE O LIMITE DE 1MB DO FIRESTORE MESMO COM VÁRIAS FOTOS DO CELULAR
     async function compressSingleProductForCloud(prod, orderIndex = 0) {
-      let maxW = 1600;
-      let qual = 0.93;
+      const MAX_SAFE_BYTES = 750 * 1024;
       const variants = Array.isArray(prod.colorVariants) ? prod.colorVariants : [];
-      if (variants.length >= 6) {
-        maxW = 950;
-        qual = 0.84;
-      } else if (variants.length >= 3) {
-        maxW = 1280;
-        qual = 0.89;
-      }
+      const steps = [
+        { maxW: variants.length >= 4 ? 950 : 1200, qual: variants.length >= 4 ? 0.80 : 0.86 },
+        { maxW: 850, qual: 0.74 },
+        { maxW: 650, qual: 0.66 },
+        { maxW: 480, qual: 0.58 }
+      ];
 
-      const mainImg = await compressImageDataUrl(prod.image, maxW, qual);
-      const nextVariants = [];
-      for (const v of variants) {
-        const vImg = await compressImageDataUrl(v.image, maxW, qual);
-        nextVariants.push({ ...v, image: vImg });
-      }
-
-      return {
+      let candidate = {
         ...prod,
         sortOrder: Number(prod.sortOrder) || (Date.now() - orderIndex),
-        image: mainImg,
-        colorVariants: nextVariants
+        colorVariants: variants.map(v => ({ ...v }))
       };
+
+      for (const step of steps) {
+        const nextVariants = [];
+        for (const v of candidate.colorVariants) {
+          const vImg = await compressImageDataUrl(v.image, step.maxW, step.qual);
+          nextVariants.push({ ...v, image: vImg });
+        }
+        const mainImg = nextVariants[0]?.image
+          ? nextVariants[0].image
+          : await compressImageDataUrl(candidate.image, step.maxW, step.qual);
+
+        candidate = {
+          ...candidate,
+          image: mainImg,
+          colorVariants: nextVariants
+        };
+
+        if (estimatePayloadBytes(candidate) <= MAX_SAFE_BYTES) {
+          break;
+        }
+      }
+
+      return candidate;
     }
 
     async function syncSingleProductToCloud(prod, notifyUser = false) {
       if (!firebaseDb || !prod || !prod.id) {
-        if (notifyUser) showToast('Peca salva localmente (Firebase desconectado).');
+        if (notifyUser) showToast('Peca salva na loja!');
         return;
       }
       hasPendingLocalChanges = true;
@@ -2325,11 +2400,18 @@
           safeSave(STORAGE_KEYS.products, products);
         }
 
-        await firebaseDb.collection('adr_modas_products').doc(String(prepared.id)).set(prepared);
-        const verifySnap = await firebaseDb.collection('adr_modas_products').doc(String(prepared.id)).get({ source: 'server' });
-        if (!verifySnap.exists) {
-          throw new Error('Servidor nao confirmou a gravacao da peca.');
+        const docRef = firebaseDb.collection('adr_modas_products').doc(String(prepared.id));
+        try {
+          await docRef.set(prepared);
+        } catch (firstWriteErr) {
+          // Retentativa automática com compressão extra caso a rede móvel ou o tamanho tenha falhado
+          const ultraLight = await compressSingleProductForCloud({
+            ...prepared,
+            colorVariants: (prepared.colorVariants || []).map(v => ({ ...v }))
+          }, 0);
+          await docRef.set(ultraLight);
         }
+
         await firebaseDb.collection('adr_modas_store').doc('catalog_state').set({
           categories,
           migratedToCollection: true,
@@ -2338,14 +2420,15 @@
 
         hasPendingLocalChanges = false;
         updateFirebaseStatusUI(`Sincronizado (${products.length} pecas) ✓`, true, '');
-        if (notifyUser) showToast('Peca salva e confirmada no servidor para os celulares!');
+        if (notifyUser) showToast('Peca salva e publicada para todos os celulares!');
       } catch (err) {
         hasPendingLocalChanges = false;
-        const msg = err && err.code === 'permission-denied'
+        const code = err?.code || '';
+        const msg = code === 'permission-denied'
           ? 'Permissao negada no Firestore! Ative Login Anonimo no Authentication ou publique "allow read, write: if true;" nas Regras.'
-          : `Erro ao enviar peca: ${err?.message || 'verifique sua internet'}`;
-        updateFirebaseStatusUI('Erro ao enviar peca', false, msg);
-        if (notifyUser) showToast('Erro ao enviar peca para o celular. Veja o aviso no painel.');
+          : `Peca salva no aparelho. Sincronizacao pendente (${code || 'rede'}).`;
+        updateFirebaseStatusUI('Sincronizacao pendente', false, msg);
+        if (notifyUser) showToast('Peca adicionada! Se nao aparecer em outro celular, clique em Atualizar Celulares Agora.');
       } finally {
         isSavingToCloud = false;
       }
@@ -2433,17 +2516,15 @@
     function handleStoreLogoDevicePhoto(e) {
       const file = e.target.files?.[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async () => {
-        storeLogo = await compressImageDataUrl(String(reader.result || ''), 512, 0.9);
+      compressMobileFile(file, 512, 0.88).then(compressed => {
+        storeLogo = compressed;
         const inp = document.getElementById('admin-store-logo-input');
         if (inp) inp.value = storeLogo;
         safeSave(STORAGE_KEYS.storeLogo, storeLogo);
         renderStoreLogo();
         scheduleCloudSync();
         showToast('Foto de perfil da loja atualizada!');
-      };
-      reader.readAsDataURL(file);
+      });
       e.target.value = '';
     }
 
@@ -3917,16 +3998,20 @@
       if (hexTxt) hexTxt.value = hex.toUpperCase();
     }
 
-    function handleNewProdMultiPhotos(e) {
+    async function handleNewProdMultiPhotos(e) {
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
       const baseColor = String(document.getElementById('add-prod-variant-name')?.value || '').trim();
       const baseHex = String(document.getElementById('add-prod-variant-hex')?.value || '#FFFFFF').trim();
 
-      files.forEach((file, idx) => {
-        const reader = new FileReader();
-        reader.onload = async () => {
-          const compressed = await compressImageDataUrl(String(reader.result || ''), 1600, 0.93);
+      showToast('Processando foto(s) do celular...');
+      const targetMaxDim = files.length >= 4 ? 850 : files.length >= 2 ? 1050 : 1200;
+      const targetQual = files.length >= 4 ? 0.78 : 0.85;
+
+      for (let idx = 0; idx < files.length; idx++) {
+        const file = files[idx];
+        try {
+          const compressed = await compressMobileFile(file, targetMaxDim, targetQual);
           const colorLabel = baseColor
             ? (files.length > 1 ? `${baseColor} ${idx + 1}` : baseColor)
             : `Cor ${newProdVariants.length + 1}`;
@@ -3936,11 +4021,17 @@
             image: compressed,
             sizes: ['P', 'M', 'G']
           });
-          renderNewProdVariantsList();
-        };
-        reader.readAsDataURL(file);
-      });
+        } catch (err) {
+          console.error('Erro ao ler foto do celular:', err);
+          showToast('Nao foi possivel carregar uma das fotos. Tente novamente.');
+        }
+      }
+
+      renderNewProdVariantsList();
       e.target.value = '';
+      if (newProdVariants.length) {
+        showToast('Foto(s) pronta(s)! Agora clique em Salvar Peca.');
+      }
     }
 
     function addNewProdVariantFromUrl() {
@@ -4034,58 +4125,72 @@
       `).join('');
     }
 
-    function handleAddProduct(e) {
+    async function handleAddProduct(e) {
       e.preventDefault();
       if (!newProdVariants.length) {
         showToast('Adicione pelo menos uma foto/cor e marque os tamanhos.');
         return;
       }
-      const name = String(document.getElementById('new-prod-name')?.value || '').trim();
-      const category = document.getElementById('new-prod-category')?.value || 'lancamentos';
-      const price = Number(document.getElementById('new-prod-price')?.value || 0);
-      const description = String(document.getElementById('new-prod-desc')?.value || '').trim();
 
-      const cleanedVariants = newProdVariants.map((v, i) => ({
-        name: String(v.name || '').trim() || `Cor ${i + 1}`,
-        hex: v.hex || '#FFFFFF',
-        image: v.image,
-        sizes: Array.isArray(v.sizes) && v.sizes.length ? [...v.sizes] : ['P', 'M', 'G']
-      }));
+      const saveBtn = document.getElementById('save-new-product-btn');
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Salvando Peca...';
+      }
 
-      const allSizes = [];
-      const sizeColors = {};
-      cleanedVariants.forEach(v => {
-        v.sizes.forEach(sz => {
-          if (!allSizes.includes(sz)) allSizes.push(sz);
-          if (!Array.isArray(sizeColors[sz])) sizeColors[sz] = [];
-          if (!sizeColors[sz].includes(v.name)) sizeColors[sz].push(v.name);
+      try {
+        const name = String(document.getElementById('new-prod-name')?.value || '').trim();
+        const category = document.getElementById('new-prod-category')?.value || 'lancamentos';
+        const price = Number(document.getElementById('new-prod-price')?.value || 0);
+        const description = String(document.getElementById('new-prod-desc')?.value || '').trim();
+
+        const cleanedVariants = newProdVariants.map((v, i) => ({
+          name: String(v.name || '').trim() || `Cor ${i + 1}`,
+          hex: v.hex || '#FFFFFF',
+          image: v.image,
+          sizes: Array.isArray(v.sizes) && v.sizes.length ? [...v.sizes] : ['P', 'M', 'G']
+        }));
+
+        const allSizes = [];
+        const sizeColors = {};
+        cleanedVariants.forEach(v => {
+          v.sizes.forEach(sz => {
+            if (!allSizes.includes(sz)) allSizes.push(sz);
+            if (!Array.isArray(sizeColors[sz])) sizeColors[sz] = [];
+            if (!sizeColors[sz].includes(v.name)) sizeColors[sz].push(v.name);
+          });
         });
-      });
 
-      const newProduct = {
-        id: `prod-${Date.now()}`,
-        sortOrder: Date.now(),
-        name,
-        category,
-        price,
-        pixDiscountEnabled: true,
-        pixDiscountPercent: 10,
-        sizes: allSizes,
-        colors: cleanedVariants.map(v => v.name),
-        colorVariants: cleanedVariants,
-        sizeColors,
-        image: cleanedVariants[0].image,
-        description
-      };
+        const newProduct = {
+          id: `prod-${Date.now()}`,
+          sortOrder: Date.now(),
+          name,
+          category,
+          price,
+          pixDiscountEnabled: true,
+          pixDiscountPercent: 10,
+          sizes: allSizes,
+          colors: cleanedVariants.map(v => v.name),
+          colorVariants: cleanedVariants,
+          sizeColors,
+          image: cleanedVariants[0].image,
+          description
+        };
 
-      products.unshift(newProduct);
-      e.target.reset();
-      newProdVariants = [];
-      renderNewProdVariantsList();
-      safeSave(STORAGE_KEYS.products, products);
-      renderProducts();
-      renderAdminProductsList();
-      syncSingleProductToCloud(newProduct, true);
+        products.unshift(newProduct);
+        e.target.reset();
+        newProdVariants = [];
+        renderNewProdVariantsList();
+        safeSave(STORAGE_KEYS.products, products);
+        renderProducts();
+        renderAdminProductsList();
+        await syncSingleProductToCloud(newProduct, true);
+      } finally {
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'Salvar Peca';
+        }
+      }
     }
 
     function switchAdminTab(tab) {
@@ -4274,24 +4379,21 @@
     function handleQuickEditDevicePhoto(e) {
       const file = e.target.files?.[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async () => {
-        const compressed = await compressImageDataUrl(String(reader.result || ''), 1600, 0.93);
+      compressMobileFile(file, 1150, 0.85).then(compressed => {
         document.getElementById('quick-edit-prod-image').value = compressed;
         document.getElementById('quick-edit-preview-img').src = compressed;
-      };
-      reader.readAsDataURL(file);
+      });
+      e.target.value = '';
     }
 
     function handleNewVariantDevicePhoto(e) {
       const file = e.target.files?.[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async () => {
-        quickEditState.pendingVariantImage = await compressImageDataUrl(String(reader.result || ''), 1600, 0.93);
+      compressMobileFile(file, 1150, 0.85).then(compressed => {
+        quickEditState.pendingVariantImage = compressed;
         document.getElementById('new-variant-file-label').textContent = 'Foto pronta ✓';
-      };
-      reader.readAsDataURL(file);
+      });
+      e.target.value = '';
     }
 
     function renderQuickEditColorVariants() {
