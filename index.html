@@ -2434,11 +2434,30 @@
         let safeSlides = slides.map(s => ({ ...s }));
         const slideSteps = [
           { maxW: 1100, qual: 0.78 },
-          { maxW: 850, qual: 0.68 },
-          { maxW: 680, qual: 0.58 }
+          { maxW: 900, qual: 0.70 },
+          { maxW: 720, qual: 0.60 },
+          { maxW: 560, qual: 0.50 },
+          { maxW: 440, qual: 0.42 }
         ];
+        const buildSettingsPayload = (slidesArr, logoVal) => ({
+          theme: currentTheme,
+          categories,
+          slides: slidesArr,
+          storeWhatsapp,
+          storePixKey,
+          storePixHolder,
+          storeCep,
+          storeLogo: logoVal,
+          storeName,
+          adminPassword,
+          shippingConfig,
+          migratedToCollection: true,
+          updatedAt: Date.now()
+        });
+
+        let settingsPayload = buildSettingsPayload(safeSlides, compressedLogo);
         for (const step of slideSteps) {
-          if (estimatePayloadBytes({ slides: safeSlides, storeLogo: compressedLogo }) <= 750 * 1024) {
+          if (estimatePayloadBytes(settingsPayload) <= 750 * 1024) {
             break;
           }
           const nextSlides = [];
@@ -2449,25 +2468,17 @@
             nextSlides.push({ ...s, image: img });
           }
           safeSlides = nextSlides;
+          settingsPayload = buildSettingsPayload(safeSlides, compressedLogo);
         }
+
+        // Protecao final: se o logo tambem estiver pesado, reduz o logo
+        if (estimatePayloadBytes(settingsPayload) > 850 * 1024 && compressedLogo && compressedLogo.startsWith('data:image')) {
+          const lighterLogo = await compressImageDataUrl(compressedLogo, 180, 0.65);
+          settingsPayload = buildSettingsPayload(safeSlides, lighterLogo);
+        }
+
         slides = safeSlides;
         safeSave(STORAGE_KEYS.slides, slides);
-
-        const settingsPayload = {
-          theme: currentTheme,
-          categories,
-          slides: safeSlides,
-          storeWhatsapp,
-          storePixKey,
-          storePixHolder,
-          storeCep,
-          storeLogo: compressedLogo,
-          storeName,
-          adminPassword,
-          shippingConfig,
-          migratedToCollection: true,
-          updatedAt: Date.now()
-        };
 
         await firebaseDb.collection('adr_modas_store').doc('catalog_state').set(settingsPayload, { merge: true });
 
