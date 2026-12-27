@@ -2099,6 +2099,7 @@
 
         const docRef = firebaseDb.collection('adr_modas_store').doc('catalog_state');
         const productsColRef = firebaseDb.collection('adr_modas_products');
+        const slidesColRef = firebaseDb.collection('adr_modas_slides');
 
         const applySettingsData = (data) => {
           if (!data) return;
@@ -2112,7 +2113,7 @@
               products = data.products;
               safeSave(STORAGE_KEYS.products, products);
             }
-            if (Array.isArray(data.slides) && data.slides.length) {
+            if (Array.isArray(data.slides) && data.slides.length && !data.slidesMigratedToCollection) {
               slides = data.slides;
               safeSave(STORAGE_KEYS.slides, slides);
             }
@@ -2195,6 +2196,31 @@
           }
         };
 
+        const applySlidesSnapshot = (querySnap) => {
+          if (isSavingToCloud || hasPendingLocalChanges) return;
+          if (querySnap.empty) return;
+          isApplyingCloudSnapshot = true;
+          try {
+            const cloudSlides = [];
+            querySnap.forEach(doc => {
+              const item = doc.data();
+              if (item && item.id) cloudSlides.push(item);
+            });
+            cloudSlides.sort((a, b) => (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0));
+            if (cloudSlides.length) {
+              slides = cloudSlides;
+              safeSave(STORAGE_KEYS.slides, slides);
+              renderHeroCarousel();
+              startHeroAutoplay();
+              if (isAdminLoggedIn) {
+                renderAdminSlidesList();
+              }
+            }
+          } finally {
+            isApplyingCloudSnapshot = false;
+          }
+        };
+
         docRef.onSnapshot(
           (snap) => {
             if (isSavingToCloud || hasPendingLocalChanges) return;
@@ -2227,18 +2253,31 @@
           }
         );
 
+        slidesColRef.onSnapshot(
+          (querySnap) => {
+            applySlidesSnapshot(querySnap);
+          },
+          (err) => {
+            console.warn('Erro ao ler slides na nuvem:', err?.message);
+          }
+        );
+
         const fetchFreshFromServer = async () => {
           if (isSavingToCloud || hasPendingLocalChanges) return;
           try {
-            const [serverDoc, serverProds] = await Promise.all([
+            const [serverDoc, serverProds, serverSlides] = await Promise.all([
               docRef.get({ source: 'server' }).catch(() => docRef.get()),
-              productsColRef.get({ source: 'server' }).catch(() => productsColRef.get())
+              productsColRef.get({ source: 'server' }).catch(() => productsColRef.get()),
+              slidesColRef.get({ source: 'server' }).catch(() => slidesColRef.get())
             ]);
             if (serverDoc && serverDoc.exists) {
               applySettingsData(serverDoc.data());
             }
             if (serverProds && !serverProds.empty) {
               applyProductsSnapshot(serverProds);
+            }
+            if (serverSlides && !serverSlides.empty) {
+              applySlidesSnapshot(serverSlides);
             }
           } catch (fetchErr) {}
         };
@@ -2430,57 +2469,61 @@
         await ensureFirebaseAuthBeforeWrite();
         const compressedLogo = await compressImageDataUrl(storeLogo, 280, 0.78);
 
-        // Garante que todos os slides juntos caibam com folga no limite de 1 MB do Firestore
-        let safeSlides = slides.map(s => ({ ...s }));
-        const slideSteps = [
-          { maxW: 1100, qual: 0.78 },
-          { maxW: 900, qual: 0.70 },
-          { maxW: 720, qual: 0.60 },
-          { maxW: 560, qual: 0.50 },
-          { maxW: 440, qual: 0.42 }
-        ];
-        const buildSettingsPayload = (slidesArr, logoVal) => ({
+        // Salva cada slide em seu proprio documento (colecao adr_modas_slides) para nunca estourar 1 MB
+        const slidesColRef = firebaseDb.collection('adr_modas_slides');
+        const existingSlidesSnap = await slidesColRef.get();
+        const currentSlideIds = new Set(slides.map(s => String(s.id)));
+
+        const deleteSlidePromises = [];
+        existingSlidesSnap.forEach(doc => {
+          if (!currentSlideIds.has(doc.id)) {
+            deleteSlidePromises.push(slidesColRef.doc(doc.id).delete());
+          }
+        });
+        if (deleteSlidePromises.length) {
+          await Promise.all(deleteSlidePromises);
+        }
+
+        const safeSlides = [];
+        for (let i = 0; i < slides.length; i++) {
+          const s = slides[i];
+          let img = s.image;
+          if (img && String(img).startsWith('data:image')) {
+            img = await compressImageDataUrl(img, 1400, 0.85);
+            if (estimatePayloadBytes({ image: img }) > 800 * 1024) {
+              img = await compressImageDataUrl(img, 1100, 0.76);
+            }
+          }
+          const slideDoc = { ...s, image: img, sortOrder: i };
+          safeSlides.push(slideDoc);
+          await slidesColRef.doc(String(slideDoc.id)).set(slideDoc);
+        }
+        slides = safeSlides;
+        safeSave(STORAGE_KEYS.slides, slides);
+
+        // Grava catalog_state sem o array pesado de slides (limpando o documento antigo > 1 MB)
+        let finalLogo = compressedLogo;
+        if (finalLogo && finalLogo.startsWith('data:image') && estimatePayloadBytes({ storeLogo: finalLogo }) > 400 * 1024) {
+          finalLogo = await compressImageDataUrl(finalLogo, 180, 0.65);
+        }
+
+        const settingsPayload = {
           theme: currentTheme,
           categories,
-          slides: slidesArr,
           storeWhatsapp,
           storePixKey,
           storePixHolder,
           storeCep,
-          storeLogo: logoVal,
+          storeLogo: finalLogo,
           storeName,
           adminPassword,
           shippingConfig,
           migratedToCollection: true,
+          slidesMigratedToCollection: true,
           updatedAt: Date.now()
-        });
+        };
 
-        let settingsPayload = buildSettingsPayload(safeSlides, compressedLogo);
-        for (const step of slideSteps) {
-          if (estimatePayloadBytes(settingsPayload) <= 750 * 1024) {
-            break;
-          }
-          const nextSlides = [];
-          for (const s of safeSlides) {
-            const img = s.image && String(s.image).startsWith('data:image')
-              ? await compressImageDataUrl(s.image, step.maxW, step.qual)
-              : s.image;
-            nextSlides.push({ ...s, image: img });
-          }
-          safeSlides = nextSlides;
-          settingsPayload = buildSettingsPayload(safeSlides, compressedLogo);
-        }
-
-        // Protecao final: se o logo tambem estiver pesado, reduz o logo
-        if (estimatePayloadBytes(settingsPayload) > 850 * 1024 && compressedLogo && compressedLogo.startsWith('data:image')) {
-          const lighterLogo = await compressImageDataUrl(compressedLogo, 180, 0.65);
-          settingsPayload = buildSettingsPayload(safeSlides, lighterLogo);
-        }
-
-        slides = safeSlides;
-        safeSave(STORAGE_KEYS.slides, slides);
-
-        await firebaseDb.collection('adr_modas_store').doc('catalog_state').set(settingsPayload, { merge: true });
+        await firebaseDb.collection('adr_modas_store').doc('catalog_state').set(settingsPayload);
 
         const productsColRef = firebaseDb.collection('adr_modas_products');
         const existingSnap = await productsColRef.get();
